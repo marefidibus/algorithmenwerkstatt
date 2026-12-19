@@ -1,0 +1,1846 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Algorithmen-Werkstatt</title>
+<style>
+/* =====================================================================
+   Algorithmen-Werkstatt – ein Design für Tablet und digitale Tafel
+   Ruhige Flächen (geringer Kontrast zwischen Flächen),
+   dunkle Schrift und Symbole (hoher Kontrast zum Lesen).
+   ===================================================================== */
+:root {
+  --bg: #eef1f3;
+  --surface: #fafbfc;
+  --surface-2: #f1f4f6;
+  --ink: #1f2f3a;
+  --ink-soft: #44565f;
+  --line: #d0dae0;
+
+  --brand: #3d6f9e;
+  --brand-dark: #2e5779;
+  --brand-soft: #e1ecf5;
+
+  --m1: #6a5bb0;  --m1-dark: #51448f;  --m1-soft: #ebe7f7;
+  --m2: #2c7a90;  --m2-dark: #1f5c6e;  --m2-soft: #dff0f4;
+  --m3: #b0507a;  --m3-dark: #8a3d5f;  --m3-soft: #f8e6ee;
+
+  --ok: #1f7a4d;      --ok-soft: #e1f3e8;     --ok-line: #7cc29b;
+  --retry: #8f4a0a;   --retry-soft: #fdeedd;  --retry-line: #e3a566;
+  --tip-soft: #eceefb; --tip-line: #9aa3e0;
+  --info-soft: #f1f4f6;
+
+  --bed: #dcebf8;  --bed-line: #3f7fb8;   /* Baustein Bedingung */
+  --akt: #fbecc2;  --akt-line: #b0861c;   /* Baustein Aktion */
+  --stern: #d99a00;
+
+  --radius: 1.1rem;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+
+html { font-size: clamp(16px, 0.9vw + 9px, 22px); -webkit-text-size-adjust: 100%; }
+html.tafel { font-size: clamp(19px, 1.1vw + 11px, 26px); }
+
+body {
+  margin: 0;
+  min-height: 100vh; min-height: 100dvh;
+  display: flex; flex-direction: column;
+  background: var(--bg); color: var(--ink);
+  font-family: ui-rounded, "Nunito", "Trebuchet MS", "Segoe UI", Arial, sans-serif;
+  line-height: 1.4;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+h1, h2, h3, p { margin: 0; }
+h1:focus { outline: none; }
+a { color: inherit; }
+
+button, .btn { font: inherit; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+:focus-visible { outline: .22rem solid #2f6fd0; outline-offset: .15rem; }
+
+/* ---------- Kopfzeile ---------- */
+.kopf { position: sticky; top: 0; z-index: 30; background: var(--surface); border-bottom: 2px solid var(--line); }
+.kopf-in { max-width: 82rem; margin: 0 auto; padding: .5rem 1rem; display: flex; align-items: center; gap: .75rem; }
+.logo {
+  display: flex; align-items: center; gap: .65rem; min-height: 3.25rem;
+  padding: .2rem .6rem .2rem .2rem; border: 0; border-radius: 1rem;
+  background: none; color: var(--ink); cursor: pointer; text-align: left;
+}
+.logo:hover { background: var(--surface-2); }
+.logo-bild {
+  width: 2.8rem; height: 2.8rem; border-radius: .9rem; background: var(--brand);
+  display: grid; place-items: center; font-size: 1.5rem; flex: none;
+}
+.logo-text { font-weight: 800; font-size: 1.2rem; line-height: 1.1; }
+.krumel { color: var(--ink-soft); font-weight: 800; font-size: 1.1rem; display: flex; align-items: center; gap: .5rem; min-width: 0; }
+.krumel .trenner { color: var(--line); font-size: 1.4rem; }
+.krumel .seite { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kopf-rechts { margin-left: auto; display: flex; gap: .5rem; align-items: center; }
+.rbtn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+  min-width: 3.25rem; min-height: 3.25rem; padding: .25rem .8rem;
+  border: 2px solid var(--line); border-bottom-width: .25rem; border-radius: 1rem;
+  background: var(--surface); color: var(--ink); font-weight: 800; font-size: 1rem; cursor: pointer;
+}
+.rbtn:active { transform: translateY(.12rem); border-bottom-width: .13rem; }
+.rbtn[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--brand); }
+.rbtn .lab { display: none; }
+.sternzaehler { cursor: default; background: var(--surface-2); }
+.sternzaehler .s { color: var(--stern); }
+@media (min-width: 1000px) { .rbtn .lab { display: inline; } }
+@media (max-width: 640px) { .logo-text { display: none; } }
+
+/* ---------- Grundlayout ---------- */
+main { flex: 1; width: 100%; max-width: 82rem; margin: 0 auto; padding: 1.25rem 1rem 1.5rem; }
+.fuss {
+  padding: 1.1rem 1rem 1.4rem; text-align: center; color: var(--ink-soft);
+  font-size: .9rem; border-top: 2px solid var(--line); background: var(--surface);
+}
+.fuss p { max-width: 60rem; margin: 0 auto; }
+.fuss p + p { margin-top: .35rem; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  min-height: 3.5rem; padding: .5rem 1.25rem;
+  border: 2px solid var(--line); border-bottom-width: .3rem; border-radius: 1rem;
+  background: var(--surface); color: var(--ink); font-weight: 800; font-size: 1.05rem; cursor: pointer;
+  text-decoration: none;
+}
+.btn:hover { background: var(--surface-2); }
+.btn:active { transform: translateY(.14rem); border-bottom-width: .16rem; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn-primary { background: var(--akzent, var(--brand)); border-color: var(--akzent-dunkel, var(--brand-dark)); color: #fff; }
+.btn-primary:hover { background: var(--akzent-dunkel, var(--brand-dark)); }
+.btn-ok { background: var(--ok); border-color: #155a37; color: #fff; }
+.btn-ok:hover { background: #17633d; }
+.btn-ghost { background: transparent; border-color: var(--line); }
+
+/* ---------- Startseite ---------- */
+.start-kopf { text-align: center; margin: .5rem 0 1.5rem; }
+.start-kopf h1 { font-size: clamp(1.9rem, 4vw, 2.8rem); letter-spacing: -.01em; }
+.start-kopf p { margin-top: .4rem; font-size: 1.25rem; color: var(--ink-soft); }
+.kacheln { display: grid; gap: 1.25rem; grid-template-columns: 1fr; }
+@media (min-width: 900px) { .kacheln { grid-template-columns: repeat(3, 1fr); } }
+.kachel {
+  display: flex; flex-direction: column; text-decoration: none; color: var(--ink);
+  background: var(--surface); border: 2px solid var(--line); border-bottom-width: .4rem;
+  border-radius: 1.5rem; overflow: hidden; cursor: pointer;
+  transition: transform .12s ease;
+}
+.kacheln .kachel:hover { transform: translateY(-.2rem); }
+.kachel:active { transform: translateY(.1rem); }
+.kachel-bild {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 1rem;
+  padding: 1.6rem 1rem; background: var(--akzent-soft);
+}
+.kachel-nr {
+  position: absolute; top: .8rem; left: .8rem; width: 2.4rem; height: 2.4rem; border-radius: 50%;
+  display: grid; place-items: center; background: var(--akzent); color: #fff; font-weight: 800; font-size: 1.2rem;
+}
+.kachel-emoji { font-size: 4.2rem; line-height: 1; }
+.kachel-pfeil { font-size: 1.8rem; color: var(--akzent-dunkel); font-weight: 800; }
+.kachel-pille {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-weight: 800; font-size: 1.05rem;
+  background: var(--surface); border: 2px solid var(--akzent); color: var(--akzent-dunkel);
+  padding: .45rem .8rem; border-radius: .8rem; white-space: nowrap;
+}
+.kachel-text { padding: 1.1rem 1.3rem .6rem; flex: 1; }
+.kachel-text h2 { font-size: 1.6rem; line-height: 1.15; }
+.kachel-text .untertitel { margin-top: .25rem; font-weight: 800; color: var(--akzent-dunkel); font-size: 1.05rem; }
+.kachel-text .beschr { margin-top: .7rem; font-size: 1.08rem; color: var(--ink); }
+.kachel-text .idee {
+  margin-top: .9rem; padding: .5rem .8rem; border-radius: .8rem; background: var(--surface-2);
+  font-size: .95rem; color: var(--ink-soft);
+}
+.kachel-text .idee strong { color: var(--ink); }
+.kachel-fuss { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .6rem 1.3rem 1.2rem; }
+.kachel-fuss .los {
+  display: inline-flex; align-items: center; min-height: 3rem; padding: .3rem 1.2rem; border-radius: 1rem;
+  background: var(--akzent); color: #fff; font-weight: 800; font-size: 1.1rem;
+}
+.kachel-fuss .stand { font-weight: 800; color: var(--ink-soft); font-size: .95rem; }
+.kachel-fuss .stand .s { color: var(--stern); }
+.start-unten { text-align: center; margin-top: 1.5rem; }
+
+.m1 { --akzent: var(--m1); --akzent-dunkel: var(--m1-dark); --akzent-soft: var(--m1-soft); }
+.m2 { --akzent: var(--m2); --akzent-dunkel: var(--m2-dark); --akzent-soft: var(--m2-soft); }
+.m3 { --akzent: var(--m3); --akzent-dunkel: var(--m3-dark); --akzent-soft: var(--m3-soft); }
+
+/* ---------- Modul-Gerüst ---------- */
+.modul-kopf {
+  display: flex; align-items: center; gap: .9rem; padding: .55rem 1rem;
+  background: var(--akzent-soft); border: 2px solid var(--line); border-left: .6rem solid var(--akzent);
+  border-radius: var(--radius);
+}
+.modul-icon {
+  flex: none; width: 3rem; height: 3rem; border-radius: 1rem; background: var(--surface);
+  display: grid; place-items: center; font-size: 1.8rem; border: 2px solid var(--line);
+}
+.modul-kopf h1 { font-size: clamp(1.3rem, 2.2vw, 1.8rem); line-height: 1.15; }
+.modul-kopf .aufgabe { margin-top: .15rem; font-size: 1.12rem; }
+.modul-kopf .aufgabe strong { color: var(--akzent-dunkel); }
+
+.auswahl { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-top: 1rem; }
+.chips { order: 10; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-left: auto; }
+.chip { padding: .3rem .9rem; background: var(--surface); border: 2px solid var(--line); border-radius: 999px; font-weight: 800; font-size: .98rem; }
+.balken { flex: 1 1 8rem; max-width: 18rem; height: 1rem; background: var(--surface); border: 2px solid var(--line); border-radius: 999px; overflow: hidden; }
+.balken > div { height: 100%; width: 0; background: var(--akzent); transition: width .4s ease; }
+
+.arbeit { margin-top: 1rem; }
+
+/* Auswahl-Menü (Picker) */
+.picker { position: relative; flex: 1 1 18rem; max-width: 30rem; }
+.picker-btn { width: 100%; justify-content: flex-start; gap: .8rem; text-align: left; max-width: 34rem; }
+.picker-btn .ki { font-size: 1.8rem; line-height: 1; }
+.picker-btn .pt { display: flex; flex-direction: column; line-height: 1.15; flex: 1; }
+.picker-btn .pt small { font-weight: 700; color: var(--ink-soft); font-size: .8rem; }
+.picker-btn .pfeil { color: var(--ink-soft); }
+.picker-panel { position: absolute; z-index: 25; top: calc(100% + .4rem); left: 0; width: min(62rem, calc(100vw - 2rem)); max-height: 70vh; overflow: auto; box-shadow: 0 1rem 2.5rem rgba(31,47,58,.25); padding: 1rem; background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius); }
+.picker-gr { margin: .8rem 0 .4rem; font-size: .85rem; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-soft); }
+.picker-gr:first-child { margin-top: 0; }
+.picker-grid { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); }
+.kachel-klein {
+  position: relative; display: flex; align-items: center; gap: .6rem; min-height: 3.8rem; padding: .4rem .8rem;
+  text-align: left; background: var(--surface); color: var(--ink); font-weight: 800; font-size: 1rem; line-height: 1.15;
+  border: 2px solid var(--line); border-bottom-width: .25rem; border-radius: 1rem; cursor: pointer;
+}
+.kachel-klein:hover { background: var(--surface-2); }
+.kachel-klein .ki { font-size: 1.8rem; line-height: 1; }
+.kachel-klein.on { border-color: var(--akzent); background: var(--akzent-soft); }
+.kachel-klein .haken { display: none; position: absolute; top: .2rem; right: .45rem; color: var(--ok); font-size: 1.1rem; }
+.kachel-klein.fertig .haken { display: block; }
+
+.segment { display: inline-grid; grid-auto-flow: column; gap: .3rem; padding: .3rem; background: var(--surface-2); border: 2px solid var(--line); border-radius: 1rem; }
+.segment button {
+  min-height: 3rem; padding: .3rem 1rem; border: 0; border-radius: .75rem; background: transparent;
+  color: var(--ink); font-weight: 800; font-size: 1rem; cursor: pointer;
+}
+.segment button[aria-pressed="true"] { background: var(--surface); box-shadow: 0 .1rem .35rem rgba(31,47,58,.2); color: var(--akzent-dunkel); }
+
+/* Fußleiste mit Rückmeldung und Knöpfen (immer sichtbar) */
+.leiste {
+  position: sticky; bottom: .5rem; z-index: 20; margin-top: 1.25rem; padding: .75rem;
+  background: rgba(250,251,252,.97); border: 2px solid var(--line); border-radius: 1.3rem;
+  box-shadow: 0 -.2rem 1rem rgba(31,47,58,.08);
+}
+.leiste { display: flex; flex-wrap: wrap; gap: .6rem .8rem; align-items: center; }
+.leiste .feedback { flex: 1 1 26rem; margin: 0; }
+.knoepfe { flex: 1 1 auto; display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.knoepfe .rechts { margin-left: auto; display: flex; gap: .6rem; flex-wrap: wrap; }
+
+/* ---------- Einheitliches Feedback ---------- */
+.feedback {
+  display: flex; align-items: flex-start; gap: .8rem; padding: .75rem 1rem; margin-bottom: .7rem;
+  border: 2px solid var(--line); border-radius: 1rem; font-size: 1.08rem; max-height: 30vh; overflow: auto;
+}
+.fb-icon { font-size: 2rem; line-height: 1.1; flex: none; }
+.fb-text { flex: 1; min-width: 0; }
+.fb-titel { display: inline; font-size: 1.1rem; margin-right: .5rem; }
+.fb-body { display: inline; }
+.fb-body ul { margin: .3rem 0 0; padding-left: 1.2rem; }
+.fb-vorlesen {
+  flex: none; width: 3rem; height: 3rem; border: 2px solid currentColor; border-radius: .9rem;
+  background: rgba(255,255,255,.65); color: inherit; font-size: 1.3rem; cursor: pointer;
+}
+.fb-success { background: var(--ok-soft); border-color: var(--ok-line); color: #14502f; }
+.fb-retry   { background: var(--retry-soft); border-color: var(--retry-line); color: #6b3806; }
+.fb-hint    { background: var(--tip-soft); border-color: var(--tip-line); color: #2e3470; }
+.fb-info    { background: var(--info-soft); border-color: var(--line); color: var(--ink); }
+.sterne { display: inline-block; margin-left: .6rem; vertical-align: middle; font-size: 1.7rem; letter-spacing: .1rem; color: var(--stern); line-height: 1.1; }
+.sterne .leer { color: #b9c3c9; }
+.code {
+  margin: .6rem 0 0; padding: .7rem 1rem; background: #fff; color: var(--ink);
+  border: 2px dashed var(--ok-line); border-radius: .8rem; white-space: pre-wrap;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .98rem; line-height: 1.55;
+}
+.code .kw { color: var(--akzent-dunkel); font-weight: 800; }
+.code-karte { margin-bottom: 1rem; padding: 1rem; background: var(--ok-soft); border: 2px solid var(--ok-line); border-radius: var(--radius); }
+.code-karte h2 { font-size: 1.15rem; color: #14502f; }
+.code-karte .code { margin-top: .5rem; }
+
+.konfetti { position: fixed; top: -3rem; font-size: 1.8rem; pointer-events: none; z-index: 90; animation: fallen 2.8s linear forwards; }
+@keyframes fallen { to { transform: translateY(115vh) rotate(480deg); } }
+@keyframes puls { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+@keyframes wackeln { 20%, 60% { transform: translateX(-.4rem); } 40%, 80% { transform: translateX(.4rem); } }
+.puls { animation: puls .7s ease-in-out 3; outline: .25rem solid var(--tip-line); outline-offset: .1rem; }
+.wackeln { animation: wackeln .4s; }
+
+/* ---------- Hilfe-Fenster ---------- */
+.overlay { position: fixed; inset: 0; z-index: 100; background: rgba(31,47,58,.5); display: grid; place-items: center; padding: 1rem; }
+.dialog {
+  width: 100%; max-width: 46rem; max-height: 92vh; overflow: auto; padding: 1.3rem 1.5rem 1.5rem;
+  background: var(--surface); border-radius: 1.6rem; border: 2px solid var(--line); box-shadow: 0 1rem 3rem rgba(0,0,0,.25);
+}
+.dialog-kopf { display: flex; align-items: center; gap: .8rem; margin-bottom: .8rem; }
+.dialog-kopf h2 { font-size: 1.6rem; flex: 1; }
+.dialog h3 { margin: 1.1rem 0 .5rem; font-size: 1.1rem; color: var(--ink-soft); }
+.hilfe-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.hilfe-liste li { display: flex; gap: .8rem; align-items: center; padding: .5rem .8rem; background: var(--surface-2); border-radius: .9rem; font-size: 1.08rem; }
+.hilfe-liste .hi { font-size: 1.7rem; flex: none; width: 2.2rem; text-align: center; }
+.hilfe-idee { padding: .8rem 1rem; background: var(--brand-soft); border-left: .4rem solid var(--brand); border-radius: .9rem; font-size: 1.08rem; }
+.dialog details { margin-top: 1rem; border: 2px solid var(--line); border-radius: 1rem; padding: .3rem 1rem; }
+.dialog summary { cursor: pointer; font-weight: 800; min-height: 3rem; display: flex; align-items: center; }
+.dialog details ul { margin: 0 0 .7rem; padding-left: 1.2rem; }
+.dialog details li { margin-bottom: .4rem; }
+.dialog .klein { font-size: .92rem; color: var(--ink-soft); }
+.dialog-fuss { margin-top: 1.2rem; display: flex; justify-content: flex-end; gap: .6rem; flex-wrap: wrap; }
+
+/* =====================================================================
+   Modul 1 – Wenn …, dann …
+   ===================================================================== */
+.m1-feld { display: grid; grid-template-columns: 1fr; gap: 1rem; align-items: start; }
+@media (min-width: 900px) { .m1-feld { grid-template-columns: minmax(19rem, .9fr) 2fr; } }
+.m1-ablage, .m1-programme { background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius); padding: 1rem; }
+.m1-ablage h2, .m1-programme h2 { font-size: 1.2rem; margin-bottom: .6rem; color: var(--akzent-dunkel); }
+.pool {
+  min-height: 8rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .6rem; padding: .7rem; align-content: start;
+  border: .2rem dashed #b7c4cc; border-radius: 1rem; background: var(--surface-2);
+}
+.pool.hervor, .slot.hervor { background: var(--akzent-soft); border-color: var(--akzent); }
+.m1-status { margin-top: .6rem; min-height: 1.5rem; font-size: .95rem; color: var(--ink-soft); }
+.legende { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; font-size: .88rem; color: var(--ink-soft); align-items: center; }
+.baustein {
+  display: flex; align-items: center; gap: .55rem; min-height: 3.4rem; padding: .5rem .9rem;
+  border: 2px solid; border-radius: .9rem; font-weight: 800; font-size: 1.05rem; line-height: 1.2;
+  cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none;
+  box-shadow: 0 .15rem 0 rgba(31,47,58,.18); color: var(--ink);
+}
+.baustein::before { font-size: .85em; flex: none; }
+.baustein.bedingung { background: var(--bed); border-color: var(--bed-line); }
+.baustein.bedingung::before { content: "◆"; color: var(--bed-line); }
+.baustein.aktion { background: var(--akt); border-color: var(--akt-line); }
+.baustein.aktion::before { content: "▶"; color: var(--akt-line); }
+.baustein.gewaehlt { outline: .25rem solid #2f6fd0; outline-offset: .1rem; }
+.baustein.quelle { opacity: .35; }
+.baustein.geist { position: fixed; z-index: 1000; pointer-events: none; opacity: .93; box-shadow: 0 .8rem 1.6rem rgba(31,47,58,.3); }
+.slot .baustein { flex: 1 1 auto; }
+.programm { display: grid; gap: .9rem; grid-template-columns: 1fr; }
+@media (min-width: 1500px) { .programm { grid-template-columns: 1fr 1fr; } }
+.programmblock {
+  position: relative; padding: .9rem 1rem; background: var(--akzent-soft); border: .2rem solid var(--akzent); border-radius: 1.2rem;
+}
+.programmblock.richtig { border-color: var(--ok); background: var(--ok-soft); }
+.programmblock.nochmal { border-color: var(--retry-line); background: var(--retry-soft); }
+.pb-marke { position: absolute; top: -.8rem; right: .8rem; width: 2.2rem; height: 2.2rem; border-radius: 50%; display: none; place-items: center; color: #fff; font-weight: 800; font-size: 1.2rem; }
+.programmblock.richtig .pb-marke { display: grid; background: var(--ok); }
+.programmblock.richtig .pb-marke::before { content: "✓"; }
+.programmblock.nochmal .pb-marke { display: grid; background: #c0702a; }
+.programmblock.nochmal .pb-marke::before { content: "↻"; }
+.zeile { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.zeile + .zeile { margin-top: .6rem; }
+.wort { font-weight: 800; font-size: 1.1rem; color: var(--akzent-dunkel); min-width: 3.6rem; }
+.slot {
+  flex: 1 1 12rem; min-height: 3.8rem; display: flex; align-items: center; gap: .4rem; padding: .3rem;
+  border: .2rem dashed var(--akzent); border-radius: .9rem; background: var(--surface);
+}
+.slot.leer::before { content: attr(data-hinweis); color: var(--ink-soft); font-weight: 500; font-style: italic; padding: .3rem .5rem; font-size: .95rem; }
+
+/* =====================================================================
+   Modul 2 – Schritt für Schritt
+   ===================================================================== */
+.m2-liste { position: relative; display: grid; gap: .7rem; max-width: 62rem; margin: 0 auto; }
+.karte {
+  display: grid; grid-template-columns: 3rem 3.2rem 1fr auto auto; align-items: center; gap: .8rem;
+  min-height: 5rem; padding: .5rem .7rem .5rem .8rem;
+  background: var(--surface); border: 2px solid var(--line); border-bottom-width: .3rem; border-radius: 1.3rem;
+  transition: background .2s, border-color .2s;
+}
+.karte.dragging { position: relative; z-index: 10; border-color: var(--akzent); background: #fff; box-shadow: 0 .9rem 1.8rem rgba(31,47,58,.28); transition: none; }
+.karte.richtig { border-color: var(--ok); background: var(--ok-soft); }
+.karte.nochmal { border-color: var(--retry-line); background: var(--retry-soft); }
+.karte.tipp { animation: puls .7s ease-in-out 3; border-color: var(--tip-line); background: var(--tip-soft); }
+.nummer { width: 2.8rem; height: 2.8rem; border-radius: 50%; background: var(--akzent); color: #fff; display: grid; place-items: center; font-size: 1.3rem; font-weight: 800; position: relative; }
+.karte.richtig .nummer { background: var(--ok); }
+.karte.nochmal .nummer { background: #c0702a; }
+.karte.richtig .nummer::after, .karte.nochmal .nummer::after {
+  position: absolute; right: -.35rem; bottom: -.35rem; width: 1.3rem; height: 1.3rem; border-radius: 50%;
+  background: #fff; font-size: .8rem; display: grid; place-items: center; border: 2px solid currentColor;
+}
+.karte.richtig .nummer::after { content: "✓"; color: var(--ok); }
+.karte.nochmal .nummer::after { content: "↻"; color: #c0702a; }
+.k-icon { font-size: 2.1rem; text-align: center; line-height: 1; }
+.k-text { font-size: 1.2rem; font-weight: 800; line-height: 1.3; }
+.k-text small { display: block; margin-top: .2rem; font-weight: 500; font-size: .9rem; color: var(--ink-soft); }
+.griff {
+  display: grid; place-items: center; width: 3.4rem; height: 4rem; border-radius: 1rem; background: var(--surface-2);
+  color: var(--ink-soft); font-size: 1.6rem; touch-action: none; cursor: grab; border: 2px solid var(--line);
+}
+.karte.dragging .griff { cursor: grabbing; background: var(--akzent-soft); }
+.werkzeuge { display: flex; gap: .4rem; }
+.wbtn {
+  display: grid; place-items: center; width: 3.2rem; height: 3.2rem; padding: 0; border: 2px solid var(--line);
+  border-radius: .9rem; background: var(--surface-2); color: var(--ink); font-size: 1.2rem; font-weight: 800; cursor: pointer;
+}
+.wbtn:active:not(:disabled) { background: var(--akzent-soft); border-color: var(--akzent); }
+.wbtn:disabled { opacity: .35; cursor: not-allowed; }
+.fest .griff, .fest .wbtn.bew { display: none; }
+@media (max-width: 600px) {
+  .karte { grid-template-columns: 2.8rem 1fr auto; }
+  .karte .k-icon { display: none; }
+  .karte .werkzeuge { grid-column: 2 / 4; }
+}
+
+/* =====================================================================
+   Modul 3 – Sortieren
+   ===================================================================== */
+.m3-zeile { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.m3-zeile .chips { order: 0; margin: 0; }
+.m3-ziel { flex: 1 1 22rem; padding: .5rem 1rem; text-align: center; font-size: 1.2rem; background: var(--akzent-soft); border-left: .5rem solid var(--akzent); border-radius: .8rem; }
+.m3-hinweis { margin-top: .5rem; text-align: center; color: var(--ink-soft); }
+.stepper { display: inline-flex; align-items: center; gap: .4rem; padding: .25rem .5rem; background: var(--surface); border: 2px solid var(--line); border-radius: 1rem; }
+.stepper .lab { font-weight: 800; color: var(--ink-soft); }
+.stepper button { width: 3.2rem; height: 3.2rem; border: 0; border-radius: .8rem; background: var(--akzent-soft); color: var(--ink); font-size: 1.8rem; font-weight: 800; line-height: 1; cursor: pointer; }
+.stepper button:disabled { opacity: .35; cursor: not-allowed; }
+.stepper output { min-width: 2.2ch; text-align: center; font-size: 1.5rem; font-weight: 800; }
+.check { display: inline-flex; align-items: center; gap: .5rem; min-height: 3.5rem; padding: 0 .8rem; font-weight: 800; background: var(--surface); border: 2px solid var(--line); border-radius: 1rem; cursor: pointer; }
+.check input { width: 1.6rem; height: 1.6rem; accent-color: var(--m3); }
+.items {
+  container-type: inline-size; margin-top: 1rem;
+  display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr)); gap: clamp(6px, 1.4cqw, 18px);
+  padding: clamp(8px, 2cqw, 20px); background: var(--surface-2); border: .2rem dashed #b7c4cc; border-radius: var(--radius);
+}
+.item {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem;
+  min-width: 0; min-height: 6.5rem; aspect-ratio: 1 / 1.1; padding: 4px; position: relative; overflow: hidden;
+  background: var(--surface); color: #111; border: 3px solid #73808c; border-radius: 1rem; font-weight: 800; cursor: pointer;
+  transition: transform .15s, box-shadow .15s;
+}
+.item .lbl { font-size: clamp(1.1rem, calc(42cqw / var(--n, 6)), 3rem); overflow-wrap: anywhere; hyphens: auto; text-align: center; line-height: 1.1; }
+.item .lbl.t { font-size: clamp(.8rem, calc(19cqw / var(--n, 6)), 1.6rem); }
+.item .emo { font-size: clamp(1.6rem, calc(48cqw / var(--n, 6)), 3.8rem); line-height: 1; }
+.item.active { border: 5px solid #e19b00; box-shadow: 0 0 0 5px #fff2c4; transform: translateY(-6px); }
+.item.sorted { border-color: var(--ok); }
+.item.sorted::after { content: "✓"; position: absolute; top: 2px; right: 6px; color: var(--ok); font-size: 1.2rem; text-shadow: 0 0 3px #fff; }
+.item.pop { animation: pop .45s; }
+.item.shake { animation: shake .4s; }
+@keyframes pop { 40% { transform: scale(1.12) translateY(-6px); } }
+@keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+.dots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 9%; width: 82%; }
+.dots i { aspect-ratio: 1; border-radius: 50%; background: var(--dot, #1769aa); }
+.dice { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); width: 78%; aspect-ratio: 1; padding: 10%; background: #fff; border: 3px solid #333; border-radius: 16%; }
+.dice i { margin: 12%; border-radius: 50%; background: #111; }
+.dice i.leer { background: none; }
+.bruch { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.bruch span:first-child { border-bottom: .12em solid currentColor; padding: 0 .25em; }
+.clock { width: 86%; height: auto; }
+.legende-m3 { margin-top: .7rem; text-align: center; color: var(--ink-soft); font-size: .95rem; }
+.item.puls { outline-color: var(--tip-line); }
+
+@media (max-width: 700px) {
+  .item { min-height: 5rem; border-width: 2px; }
+  main { padding-left: .6rem; padding-right: .6rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="kopf">
+  <div class="kopf-in">
+    <button type="button" class="logo" id="homeBtn" aria-label="Zur Startseite der Algorithmen-Werkstatt">
+      <span class="logo-bild" aria-hidden="true">🧩</span>
+      <span class="logo-text">Algorithmen-<br>Werkstatt</span>
+    </button>
+    <div class="krumel" id="krumel" hidden>
+      <span class="trenner" aria-hidden="true">›</span><span class="seite" id="krumelText"></span>
+    </div>
+    <div class="kopf-rechts">
+      <span class="rbtn sternzaehler" id="sternzaehler" role="status" aria-label="Gesammelte Sterne"><span class="s" aria-hidden="true">★</span> <span id="sternAnzahl">0</span></span>
+      <button type="button" class="rbtn" id="tonBtn" aria-pressed="true" aria-label="Töne an oder aus" title="Töne an/aus"><span aria-hidden="true">🔊</span><span class="lab">Ton</span></button>
+      <button type="button" class="rbtn" id="tafelBtn" aria-pressed="false" aria-label="Tafelmodus: größere Darstellung" title="Tafelmodus: alles größer"><span aria-hidden="true">🖥️</span><span class="lab">Tafelmodus</span></button>
+      <button type="button" class="rbtn" id="hilfeBtn" aria-haspopup="dialog" aria-label="Hilfe öffnen" title="Hilfe"><span aria-hidden="true">❓</span><span class="lab">Hilfe</span></button>
+    </div>
+  </div>
+</header>
+
+<main id="inhalt" tabindex="-1">
+  <noscript>Diese Anwendung benötigt JavaScript.</noscript>
+</main>
+
+<footer class="fuss">
+  <p>Diese Anwendung wurde mit Hilfe der KI <strong>Claude</strong> (Anthropic) erstellt. Sie ist <strong>gemeinfrei</strong> und darf frei im Unterricht eingesetzt, kopiert und weitergegeben werden.</p>
+  <p>Es werden keine Daten übertragen. Gesammelte Sterne bleiben nur in diesem Browser gespeichert.</p>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =================================================================
+     Hilfsfunktionen
+     ================================================================= */
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function el(tag, cls, html) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (html != null) e.innerHTML = html;
+    return e;
+  }
+  const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  function mischen(arr) {
+    const k = [...arr];
+    for (let i = k.length - 1; i > 0; i--) { const j = rnd(0, i); [k[i], k[j]] = [k[j], k[i]]; }
+    return k;
+  }
+  const pick = (arr, n) => mischen(arr).slice(0, n);
+  const reduziert = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* =================================================================
+     Speicher (Sterne) – nur lokal, mit Schutz vor gesperrtem Speicher
+     ================================================================= */
+  const SPEICHER_KEY = 'algorithmen-werkstatt-v1';
+  const Speicher = {
+    d: { sterne: 0, geloest: { wenn: 0, reihe: 0, sort: 0 }, tafel: false, ton: true },
+    laden() {
+      try {
+        const roh = localStorage.getItem(SPEICHER_KEY);
+        if (roh) { const x = JSON.parse(roh); this.d = Object.assign(this.d, x, { geloest: Object.assign(this.d.geloest, x.geloest || {}) }); }
+      } catch (e) { /* Speicher nicht verfügbar – kein Problem */ }
+    },
+    sichern() { try { localStorage.setItem(SPEICHER_KEY, JSON.stringify(this.d)); } catch (e) { } },
+    punkte(modul, sterne) {
+      this.d.sterne += sterne;
+      this.d.geloest[modul] = (this.d.geloest[modul] || 0) + 1;
+      this.sichern(); sternzaehlerAktualisieren();
+    },
+    zuruecksetzen() {
+      this.d.sterne = 0; this.d.geloest = { wenn: 0, reihe: 0, sort: 0 };
+      this.sichern(); sternzaehlerAktualisieren();
+    }
+  };
+  function sternzaehlerAktualisieren() { $('#sternAnzahl').textContent = Speicher.d.sterne; }
+
+  /* =================================================================
+     Ton und Sprache (optional)
+     ================================================================= */
+  let audioCtx = null;
+  function ton(freqs, dauer = 0.14) {
+    if (!Speicher.d.ton) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      let t = audioCtx.currentTime;
+      freqs.forEach(f => {
+        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        osc.type = 'sine'; osc.frequency.value = f;
+        gain.gain.setValueAtTime(0.13, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dauer);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(t); osc.stop(t + dauer); t += dauer;
+      });
+    } catch (e) { }
+  }
+  const TON = { klick: [440], gut: [523, 659], super: [523, 659, 784, 1047], nochmal: [349, 311], los: [330] };
+  function sprechen(text) {
+    try {
+      if (!('speechSynthesis' in window)) return;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'de-DE'; u.rate = 0.9;
+      speechSynthesis.speak(u);
+    } catch (e) { }
+  }
+
+  /* =================================================================
+     Einheitliche Bausteine: Sterne, Feedback, Konfetti, Auswahl-Menü
+     ================================================================= */
+  /* Gleiche Sternregel in allen Werkstätten:
+     3 Sterne = ohne Umweg, 2 Sterne = bis zu 2 Umwege, 1 Stern = geschafft! */
+  function bewerten(umwege, tipps) {
+    const u = umwege + tipps;
+    return u === 0 ? 3 : (u <= 2 ? 2 : 1);
+  }
+  function sterneEl(n) {
+    const s = el('span', 'sterne');
+    s.setAttribute('role', 'img');
+    s.setAttribute('aria-label', n + ' von 3 Sternen');
+    s.innerHTML = '★'.repeat(n) + '<span class="leer">' + '★'.repeat(3 - n) + '</span>';
+    return s;
+  }
+
+  const FB_ICON = { success: '🎉', retry: '💪', hint: '💡', info: '👉' };
+  function feedback(box, o) {
+    box.hidden = false;
+    box.className = 'feedback fb-' + o.typ;
+    box.innerHTML = '';
+    const ic = el('div', 'fb-icon', o.typ === 'success' && !o.sterne ? '👍' : FB_ICON[o.typ]);
+    ic.setAttribute('aria-hidden', 'true');
+    const tx = el('div', 'fb-text');
+    const titel = el('strong', 'fb-titel', esc(o.titel));
+    if (o.sterne) titel.append(sterneEl(o.sterne));
+    tx.append(titel);
+    const body = el('div', 'fb-body', o.html || '');
+    if (o.html) tx.append(body);
+    if (o.extra) tx.append(o.extra);
+    const sp = el('button', 'fb-vorlesen', '🔊');
+    sp.type = 'button'; sp.title = 'Vorlesen'; sp.setAttribute('aria-label', 'Rückmeldung vorlesen');
+    sp.addEventListener('click', () => sprechen(o.titel + '. ' + (o.vorlesen || body.textContent)));
+    box.append(ic, tx, sp);
+  }
+  function feedbackLeeren(box) { box.hidden = true; box.innerHTML = ''; box.className = 'feedback'; }
+
+  function konfetti() {
+    if (reduziert()) return;
+    const symbole = ['⭐', '🎉', '✨', '💙'];
+    for (let i = 0; i < 18; i++) {
+      const e = el('div', 'konfetti', symbole[i % symbole.length]);
+      e.setAttribute('aria-hidden', 'true');
+      e.style.left = Math.random() * 100 + 'vw';
+      e.style.animationDelay = Math.random() * 0.7 + 's';
+      e.style.fontSize = (1.2 + Math.random() * 1.3) + 'rem';
+      document.body.appendChild(e);
+      setTimeout(() => e.remove(), 3800);
+    }
+  }
+  function wackeln(e) { e.classList.add('wackeln'); setTimeout(() => e.classList.remove('wackeln'), 450); }
+
+  /* Auswahl-Menü: in allen Werkstätten gleich */
+  function auswahlMenue(o) {
+    const wrap = el('div', 'picker');
+    const btn = el('button', 'btn picker-btn');
+    btn.type = 'button'; btn.setAttribute('aria-expanded', 'false');
+    const panel = el('div', 'picker-panel'); panel.hidden = true;
+    const kacheln = new Map();
+    o.gruppen.forEach(gr => {
+      if (gr.name) panel.append(el('h3', 'picker-gr', esc(gr.name)));
+      const grid = el('div', 'picker-grid');
+      gr.items.forEach(it => {
+        const t = el('button', 'kachel-klein', '<span class="ki" aria-hidden="true">' + it.icon + '</span><span class="kt">' + esc(it.titel) + '</span><span class="haken" aria-hidden="true">✓</span>');
+        t.type = 'button';
+        t.addEventListener('click', () => { umschalten(false); o.onWahl(it.id); });
+        kacheln.set(it.id, { t, it });
+        grid.append(t);
+      });
+      panel.append(grid);
+    });
+    function umschalten(auf) {
+      panel.hidden = !auf;
+      btn.setAttribute('aria-expanded', String(auf));
+    }
+    function setze(id) {
+      const k = kacheln.get(id); if (!k) return;
+      btn.innerHTML = '<span class="ki" aria-hidden="true">' + k.it.icon + '</span><span class="pt"><small>' + esc(o.label) + ' wählen</small><b>' + esc(k.it.titel) + '</b></span><span class="pfeil" aria-hidden="true">▾</span>';
+      kacheln.forEach(({ t }, key) => t.classList.toggle('on', key === id));
+    }
+    btn.addEventListener('click', () => umschalten(panel.hidden));
+    wrap.append(btn, panel);
+    setze(o.aktuell);
+    return { el: wrap, setze, markiere: id => { const k = kacheln.get(id); if (k) k.t.classList.add('fertig'); } };
+  }
+
+  /* Gerüst jeder Werkstatt */
+  function geruest(m) {
+    const root = el('section', 'modul ' + m.klasse);
+    root.innerHTML =
+      '<header class="modul-kopf"><div class="modul-icon" aria-hidden="true">' + m.icon + '</div>' +
+      '<div><h1 tabindex="-1">' + esc(m.titel) + '</h1><p class="aufgabe"><strong>Aufgabe:</strong> ' + esc(m.aufgabe) + '</p></div></header>' +
+      '<div class="auswahl"><div class="chips"></div></div><div class="arbeit"></div>' +
+      '<div class="leiste"><div class="feedback" role="status" aria-live="polite" hidden></div><div class="knoepfe"></div></div>';
+    return {
+      root,
+      auswahl: $('.auswahl', root), chips: $('.chips', root), arbeit: $('.arbeit', root),
+      fb: $('.feedback', root), knoepfe: $('.knoepfe', root)
+    };
+  }
+  function knopf(text, cls, fn) {
+    const b = el('button', 'btn ' + (cls || ''), text);
+    b.type = 'button';
+    if (fn) b.addEventListener('click', fn);
+    return b;
+  }
+
+  /* =================================================================
+     WERKSTATT 1 – Wenn …, dann …
+     ================================================================= */
+  const KATEGORIEN = [
+    { name: 'Wetter und Kleidung', symbol: '☔', loesungen: [
+      { id: 'kalt', bedingung: 'es kalt ist', aktionen: ['Mütze aufsetzen'] },
+      { id: 'regen', bedingung: 'es regnet', aktionen: ['Regenschirm mitnehmen'] },
+      { id: 'sonne', bedingung: 'die Sonne stark scheint', aktionen: ['Sonnencreme auftragen'] },
+      { id: 'sturm', bedingung: 'es stürmisch ist', aktionen: ['große Bäume meiden'] } ] },
+    { name: 'Straßenverkehr', symbol: '🚦', loesungen: [
+      { id: 'rot', bedingung: 'die Ampel rot ist', aktionen: ['stehen bleiben'] },
+      { id: 'gruen', bedingung: 'die Ampel grün ist', aktionen: ['erst links und rechts schauen'] },
+      { id: 'dunkel', bedingung: 'es dunkel ist', aktionen: ['helle Kleidung tragen'] },
+      { id: 'rad', bedingung: 'ich Fahrrad fahre', aktionen: ['einen Helm aufsetzen'] } ] },
+    { name: 'Gefühle', symbol: '😊', loesungen: [
+      { id: 'traurig', bedingung: 'ich traurig bin', aktionen: ['mit jemandem darüber sprechen'] },
+      { id: 'wuetend', bedingung: 'ich wütend bin', aktionen: ['tief durchatmen'] },
+      { id: 'freude', bedingung: 'ich mich freue', aktionen: ['anderen davon erzählen'] },
+      { id: 'angst', bedingung: 'ich Angst habe', aktionen: ['eine vertraute Person um Hilfe bitten'] } ] },
+    { name: 'Schule', symbol: '🏫', loesungen: [
+      { id: 'klingel', bedingung: 'es zur Stunde klingelt', aktionen: ['auf meinen Platz gehen'] },
+      { id: 'frage', bedingung: 'ich eine Frage habe', aktionen: ['mich melden'] },
+      { id: 'fertig', bedingung: 'ich mit der Aufgabe fertig bin', aktionen: ['meine Arbeit noch einmal kontrollieren'] },
+      { id: 'sprechen', bedingung: 'jemand anderes spricht', aktionen: ['leise sein und zuhören'] } ] },
+    { name: 'Gesundheit und Körper', symbol: '🩹', loesungen: [
+      { id: 'durst', bedingung: 'ich Durst habe', aktionen: ['Wasser trinken'] },
+      { id: 'knie', bedingung: 'ich mir das Knie aufgeschürft habe', aktionen: ['ein Pflaster aufkleben'] },
+      { id: 'haende', bedingung: 'meine Hände schmutzig sind', aktionen: ['Hände mit Seife waschen'] },
+      { id: 'bett', bedingung: 'ich abends ins Bett gehe', aktionen: ['vorher Zähne putzen'] } ] },
+    { name: 'Miteinander', symbol: '🤝', loesungen: [
+      { id: 'hilfe', bedingung: 'mir jemand hilft', aktionen: ['Danke sagen'] },
+      { id: 'fehler', bedingung: 'ich jemandem wehgetan habe', aktionen: ['mich entschuldigen'] },
+      { id: 'trost', bedingung: 'ein Kind traurig ist', aktionen: ['das Kind trösten'] },
+      { id: 'streit', bedingung: 'wir uns streiten', aktionen: ['in Ruhe miteinander reden'] } ] }
+  ];
+
+  function mountWennDann(host, M) {
+    const g = geruest(M);
+    host.append(g.root);
+
+    let kat = 0, loes = [], versuche = 0, tipps = 0, geloest = false, gewaehlt = null, drag = null;
+    const fertigeKat = new Set();
+
+    const menue = auswahlMenue({
+      label: 'Thema', aktuell: 0, onWahl: i => laden(i),
+      gruppen: [{ items: KATEGORIEN.map((k, i) => ({ id: i, icon: k.symbol, titel: k.name })) }]
+    });
+    g.auswahl.append(menue.el);
+
+    g.arbeit.innerHTML =
+      '<div class="m1-feld">' +
+        '<aside class="m1-ablage" aria-label="Ablage mit Bausteinen"><h2>Bausteine</h2><div class="pool"></div>' +
+          '<p class="m1-status" aria-live="polite"></p>' +
+          '<div class="legende"><span class="baustein bedingung" style="min-height:0;padding:.15rem .6rem;font-size:.85rem;cursor:default">Bedingung</span><span class="baustein aktion" style="min-height:0;padding:.15rem .6rem;font-size:.85rem;cursor:default">Aktion</span></div></aside>' +
+        '<section class="m1-programme"><h2 class="m1-titel"></h2><div class="programm"></div></section>' +
+      '</div>';
+    const pool = $('.pool', g.arbeit), programm = $('.programm', g.arbeit), status = $('.m1-status', g.arbeit), ablage = $('.m1-ablage', g.arbeit);
+
+    const bTipp = knopf('💡 Tipp', '', tipp);
+    const bMisch = knopf('🔀 Neu mischen', '', () => starten());
+    const bPruefen = knopf('✅ Prüfen', 'btn-primary', pruefen);
+    const bWeiter = knopf('▶ Nächstes Thema', 'btn-primary', weiter); bWeiter.hidden = true;
+    const rechts = el('div', 'rechts'); rechts.append(bPruefen, bWeiter);
+    g.knoepfe.append(bTipp, bMisch, rechts);
+
+    function laden(i) {
+      kat = i; loes = KATEGORIEN[i].loesungen;
+      menue.setze(i);
+      $('.m1-titel', g.arbeit).textContent = 'Programmblöcke – ' + KATEGORIEN[i].symbol + ' ' + KATEGORIEN[i].name;
+      starten();
+    }
+
+    function slotErstellen(typ, hinweis) {
+      const s = el('div', 'slot ' + typ + '-slot leer');
+      s.dataset.typ = typ; s.dataset.hinweis = hinweis;
+      s.addEventListener('click', e => { if (gewaehlt && !e.target.closest('.baustein')) platziere(gewaehlt, s); });
+      s.tabIndex = 0;
+      s.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && gewaehlt) { e.preventDefault(); platziere(gewaehlt, s); } });
+      return s;
+    }
+    function bausteinErstellen(daten) {
+      const b = el('div', 'baustein ' + daten.typ);
+      b.textContent = daten.text;
+      b.dataset.typ = daten.typ;
+      if (daten.lid) b.dataset.lid = daten.lid;
+      if (daten.gehoert) b.dataset.gehoert = daten.gehoert;
+      b.tabIndex = 0;
+      b.setAttribute('role', 'button');
+      b.addEventListener('pointerdown', bausteinDown);
+      b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tippen(b); } });
+      return b;
+    }
+    function blockErstellen(eintrag) {
+      const block = el('article', 'programmblock');
+      block.append(el('span', 'pb-marke'));
+      const z1 = el('div', 'zeile'); z1.append(el('span', 'wort', 'Wenn'), slotErstellen('bedingung', 'Bedingung hier ablegen'));
+      const z2 = el('div', 'zeile'); z2.append(el('span', 'wort', 'dann'), slotErstellen('aktion', 'Aktion hier ablegen'));
+      block.append(z1, z2);
+      return block;
+    }
+    function slotsAktualisieren() {
+      g.arbeit.querySelectorAll('.slot').forEach(s => s.classList.toggle('leer', !s.querySelector('.baustein')));
+    }
+    function markenLoeschen() {
+      g.arbeit.querySelectorAll('.programmblock').forEach(b => b.classList.remove('richtig', 'nochmal'));
+    }
+
+    function starten() {
+      geloest = false; versuche = 0; tipps = 0; gewaehlt = null; status.textContent = '';
+      pool.innerHTML = ''; programm.innerHTML = '';
+      const alteKarte = $('.code-karte', g.arbeit); if (alteKarte) alteKarte.remove();
+      const alle = [];
+      loes.forEach(l => {
+        alle.push({ typ: 'bedingung', text: l.bedingung, lid: l.id });
+        l.aktionen.forEach(a => alle.push({ typ: 'aktion', text: a, gehoert: l.id }));
+      });
+      mischen(alle).forEach(d => pool.append(bausteinErstellen(d)));
+      loes.forEach(l => programm.append(blockErstellen(l)));
+      slotsAktualisieren();
+      g.chips.innerHTML = '<span class="chip">' + loes.length + ' Programmblöcke</span>';
+      feedbackLeeren(g.fb);
+      bPruefen.hidden = bTipp.hidden = bMisch.hidden = false; bWeiter.hidden = true;
+    }
+
+    /* ----- Ziehen (Zeiger: Finger, Stift, Maus) und Antippen ----- */
+    function bausteinDown(e) {
+      if (drag || geloest) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      drag = { b: e.currentTarget, id: e.pointerId, sx: e.clientX, sy: e.clientY, aktiv: false, ghost: null, ox: 0, oy: 0, ziel: null };
+      document.addEventListener('pointermove', bewegen, { passive: false });
+      document.addEventListener('pointerup', loslassen);
+      document.addEventListener('pointercancel', abbrechen);
+    }
+    function zielAn(x, y) {
+      const t = document.elementFromPoint(x, y);
+      if (!t) return null;
+      const s = t.closest('.slot');
+      if (s && g.arbeit.contains(s)) return s;
+      if (t.closest('.m1-ablage')) return pool;
+      return null;
+    }
+    function bewegen(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (!drag.aktiv) {
+        if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 8) return;
+        const r = drag.b.getBoundingClientRect();
+        drag.ox = e.clientX - r.left; drag.oy = e.clientY - r.top;
+        const gh = drag.b.cloneNode(true);
+        gh.className = drag.b.className + ' geist';
+        gh.removeAttribute('tabindex');
+        gh.style.width = r.width + 'px';
+        document.body.append(gh);
+        drag.ghost = gh; drag.aktiv = true;
+        drag.b.classList.add('quelle');
+        try { drag.b.setPointerCapture(drag.id); } catch (_) { }
+        waehle(null);
+      }
+      e.preventDefault();
+      drag.ghost.style.left = (e.clientX - drag.ox) + 'px';
+      drag.ghost.style.top = (e.clientY - drag.oy) + 'px';
+      const z = zielAn(e.clientX, e.clientY);
+      if (z !== drag.ziel) {
+        if (drag.ziel) drag.ziel.classList.remove('hervor');
+        drag.ziel = z;
+        if (z) z.classList.add('hervor');
+      }
+    }
+    function ziehenEnde() {
+      document.removeEventListener('pointermove', bewegen);
+      document.removeEventListener('pointerup', loslassen);
+      document.removeEventListener('pointercancel', abbrechen);
+      const d = drag; drag = null;
+      if (d && d.aktiv) {
+        d.ghost.remove(); d.b.classList.remove('quelle');
+        if (d.ziel) d.ziel.classList.remove('hervor');
+      }
+      return d;
+    }
+    function loslassen(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      const d = ziehenEnde();
+      if (!d.aktiv) { tippen(d.b); return; }
+      if (d.ziel) platziere(d.b, d.ziel);
+    }
+    function abbrechen(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      ziehenEnde();
+    }
+
+    function waehle(b) {
+      if (gewaehlt) gewaehlt.classList.remove('gewaehlt');
+      gewaehlt = b;
+      if (b) { b.classList.add('gewaehlt'); status.textContent = '„' + b.textContent + '“ ist gewählt. Tippe jetzt auf ein Feld.'; }
+      else status.textContent = '';
+    }
+    function tippen(b) {
+      ton(TON.klick, 0.05);
+      if (gewaehlt && gewaehlt !== b) {
+        const p = b.parentElement;
+        if (p.classList.contains('slot')) { platziere(gewaehlt, p); return; }
+      }
+      waehle(gewaehlt === b ? null : b);
+    }
+    ablage.addEventListener('click', e => {
+      if (gewaehlt && !e.target.closest('.baustein') && !pool.contains(gewaehlt)) platziere(gewaehlt, pool);
+    });
+
+    function platziere(b, ziel) {
+      waehle(null);
+      const vonSlot = b.parentElement.classList.contains('slot') ? b.parentElement : null;
+      if (ziel.classList.contains('slot')) {
+        if (ziel.dataset.typ !== b.dataset.typ) {
+          wackeln(ziel);
+          feedback(g.fb, { typ: 'info', titel: 'Das passt hier nicht hinein',
+            html: ziel.dataset.typ === 'bedingung'
+              ? 'In dieses Feld gehört ein <strong>blauer ◆-Baustein</strong> (Bedingung).'
+              : 'In dieses Feld gehört ein <strong>gelber ▶-Baustein</strong> (Aktion).' });
+          return;
+        }
+        const alt = ziel.querySelector('.baustein');
+        if (alt === b) return;
+        if (alt) (vonSlot || pool).appendChild(alt);
+        ziel.appendChild(b);
+      } else {
+        pool.appendChild(b);
+      }
+      ton(TON.klick, 0.05);
+      slotsAktualisieren(); markenLoeschen(); feedbackLeeren(g.fb);
+    }
+
+    /* ----- Prüfen, Tipp, Weiter ----- */
+    function pruefen() {
+      if (geloest) return;
+      const offen = pool.querySelectorAll('.baustein').length;
+      if (offen > 0) {
+        feedback(g.fb, { typ: 'info', titel: 'Fast bereit zum Prüfen',
+          html: 'Es liegen noch <strong>' + offen + '</strong> Bausteine in der Ablage. Ordne zuerst alle zu.' });
+        return;
+      }
+      versuche++;
+      let richtig = 0;
+      programm.querySelectorAll('.programmblock').forEach(blk => {
+        const bd = blk.querySelector('.bedingung-slot .baustein');
+        const ak = blk.querySelector('.aktion-slot .baustein');
+        const ok = !!(bd && ak && ak.dataset.gehoert === bd.dataset.lid);
+        blk.classList.toggle('richtig', ok); blk.classList.toggle('nochmal', !ok);
+        if (ok) richtig++;
+      });
+      g.chips.innerHTML = '<span class="chip">' + richtig + ' von ' + loes.length + ' richtig</span>';
+      if (richtig === loes.length) { gewonnen(); return; }
+      ton(TON.nochmal, 0.12);
+      feedback(g.fb, { typ: 'retry', titel: 'Gut dran! Probiere es noch einmal.',
+        html: richtig === 0
+          ? 'Lies jede Bedingung noch einmal und überlege: Was ist dann sinnvoll?'
+          : '<strong>' + richtig + ' von ' + loes.length + '</strong> Blöcken passen schon (✓). Bei den Blöcken mit ↻ lohnt sich ein zweiter Blick.' });
+    }
+
+    function gewonnen() {
+      geloest = true;
+      const n = bewerten(versuche - 1, tipps);
+      Speicher.punkte('wenn', n);
+      fertigeKat.add(kat); menue.markiere(kat);
+      const karte = el('section', 'code-karte');
+      karte.innerHTML = '<h2>💻 So schreibt ein Programm das auf</h2>';
+      const code = el('pre', 'code');
+      code.innerHTML = loes.map(l =>
+        '<span class="kw">WENN</span> ' + esc(l.bedingung) + '\n  <span class="kw">DANN</span> ' + esc(l.aktionen.join(', '))
+      ).join('\n');
+      karte.append(code);
+      g.arbeit.insertBefore(karte, g.arbeit.firstChild);
+      ton(TON.super, 0.15); konfetti();
+      feedback(g.fb, { typ: 'success', titel: 'Super gemacht!', sterne: n,
+        html: 'Alle Wenn-dann-Regeln passen. Oben siehst du, wie ein Programm sie aufschreiben würde.',
+        vorlesen: 'Alle Wenn-dann-Regeln passen.' });
+      karte.scrollIntoView({ block: 'nearest', behavior: reduziert() ? 'auto' : 'smooth' });
+      bPruefen.hidden = bTipp.hidden = bMisch.hidden = true; bWeiter.hidden = false;
+      bWeiter.focus({ preventScroll: true });
+    }
+
+    function tipp() {
+      if (geloest) return;
+      markenLoeschen(); feedbackLeeren(g.fb);
+      for (const l of loes) {
+        const bd = g.arbeit.querySelector('.bedingung-slot .baustein[data-lid="' + l.id + '"]');
+        const ak = g.arbeit.querySelector('.baustein.aktion[data-gehoert="' + l.id + '"]');
+        const passt = bd && ak && bd.closest('.programmblock') === ak.closest('.programmblock');
+        if (!passt) {
+          tipps++;
+          ak.classList.add('puls'); setTimeout(() => ak.classList.remove('puls'), 2400);
+          ak.scrollIntoView({ block: 'nearest', behavior: reduziert() ? 'auto' : 'smooth' });
+          feedback(g.fb, { typ: 'hint', titel: 'Tipp',
+            html: 'Welche Aktion passt zu: <strong>Wenn ' + esc(l.bedingung) + '</strong>? Ein Baustein leuchtet kurz.' });
+          return;
+        }
+      }
+      feedback(g.fb, { typ: 'hint', titel: 'Tipp', html: 'Bisher sieht alles gut aus. Ordne die übrigen Bausteine zu und tippe auf Prüfen.' });
+    }
+
+    function weiter() {
+      let n = (kat + 1) % KATEGORIEN.length;
+      for (let i = 1; i <= KATEGORIEN.length; i++) {
+        const k = (kat + i) % KATEGORIEN.length;
+        if (!fertigeKat.has(k)) { n = k; break; }
+      }
+      laden(n);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+
+    laden(0);
+    return () => { if (drag) ziehenEnde(); };
+  }
+
+  /* =================================================================
+     WERKSTATT 2 – Schritt für Schritt
+     ================================================================= */
+  const ZAEHNE = [
+    { id: 1, icon: '🧴', text: 'Zahnbürste und Zahnpasta bereitlegen', easy: false, why: 'Erst alles holen, dann kann es losgehen.' },
+    { id: 2, icon: '🪥', text: 'Erbsengroß Zahnpasta auf die Zahnbürste geben', easy: true, why: 'Nur ein kleiner Klecks – so groß wie eine Erbse – reicht.' },
+    { id: 3, icon: '😁', text: 'Zähne putzen', easy: true, why: 'Etwa 3 Minuten: erst die Kauflächen, dann außen, dann innen.' },
+    { id: 4, icon: '💦', text: 'Zahnpasta ausspucken', easy: true, why: 'Den Schaum nicht schlucken, sondern ins Waschbecken spucken.' },
+    { id: 5, icon: '🥤', text: 'Mund mit Wasser ausspülen', easy: false, why: 'So verschwinden die letzten Reste aus dem Mund.' },
+    { id: 6, icon: '🚿', text: 'Zahnbürste unter Wasser abspülen', easy: true, why: 'Damit keine Zahnpasta an den Borsten bleibt.' },
+    { id: 7, icon: '🧺', text: 'Zahnbürste und Zahnpasta wegstellen', easy: false, why: 'Zum Schluss wird aufgeräumt.' }
+  ];
+  const THEMEN = [
+    { id: 'zaehne', icon: '🦷', name: 'Zähne putzen', finale: 'Zähne putzen am besten morgens und abends!', steps: ZAEHNE },
+    { id: 'haende', icon: '🧼', name: 'Hände waschen', finale: 'So werden Bakterien und Viren abgewaschen – besonders vor dem Essen!', steps: [
+      { id: 1, icon: '👕', text: 'Ärmel hochkrempeln', easy: false, why: 'Dann werden die Ärmel nicht nass.' },
+      { id: 2, icon: '🚰', text: 'Hände unter fließendem Wasser nass machen', easy: true, why: 'Mit nassen Händen schäumt die Seife gut.' },
+      { id: 3, icon: '🧼', text: 'Seife nehmen', easy: false, why: 'Wasser allein macht die Hände nicht richtig sauber.' },
+      { id: 4, icon: '🙌', text: 'Hände 20 Sekunden einseifen: Handflächen, Handrücken, Finger, Daumen', easy: true, why: '20 Sekunden dauert es, ein Lied zweimal leise zu singen.' },
+      { id: 5, icon: '💧', text: 'Seife unter Wasser abspülen', easy: true, why: 'Dabei verschwinden Schmutz und Seifenschaum.' },
+      { id: 6, icon: '🧻', text: 'Hände gut abtrocknen', easy: true, why: 'Auch zwischen den Fingern abtrocknen.' } ] },
+    { id: 'anziehen', icon: '🧥', name: 'Winter-Kleidung anziehen', finale: 'Jetzt bist du warm eingepackt und kannst nach draußen!', steps: [
+      { id: 1, icon: '🩲', text: 'Unterwäsche und Unterhemd anziehen', easy: false, why: 'Alles, was direkt auf der Haut liegt, kommt zuerst.' },
+      { id: 2, icon: '🧦', text: 'Warme Socken anziehen', easy: true, why: 'Warme Füße sind im Winter wichtig.' },
+      { id: 3, icon: '👖', text: 'Hose und Pullover anziehen', easy: true, why: 'Die Kleidung kommt unter die Jacke.' },
+      { id: 4, icon: '🥾', text: 'Winterstiefel anziehen', easy: false, why: 'Mit Jacke ist das Bücken schwer und man schwitzt.' },
+      { id: 5, icon: '🧥', text: 'Winterjacke anziehen und zumachen', easy: true, why: 'Die Jacke ist die oberste Schicht.' },
+      { id: 6, icon: '🧢', text: 'Mütze aufsetzen', easy: false, why: 'Die Mütze hält den Kopf warm.' },
+      { id: 7, icon: '🧤', text: 'Handschuhe anziehen', easy: true, why: 'Mit Handschuhen kann man keinen Reißverschluss zumachen – deshalb zuletzt.' } ] },
+    { id: 'schultasche', icon: '🎒', name: 'Schultasche packen', finale: 'Gut vorbereitet kommst du morgen entspannt in die Schule!', steps: [
+      { id: 1, icon: '📅', text: 'Im Stundenplan nachschauen', easy: true, why: 'So weißt du, was du morgen brauchst.' },
+      { id: 2, icon: '📚', text: 'Bücher und Hefte für morgen heraussuchen', easy: true, why: 'Erst suchen, dann einpacken.' },
+      { id: 3, icon: '✏️', text: 'Federmäppchen kontrollieren', easy: false, why: 'Stifte spitzen und prüfen, ob alles da ist.' },
+      { id: 4, icon: '🎒', text: 'Alles in die Schultasche packen', easy: true, why: 'Schwere Bücher kommen nach hinten an den Rücken.' },
+      { id: 5, icon: '🥪', text: 'Pausenbrot und Trinkflasche dazupacken', easy: false, why: 'Sie kommen oben auf, damit nichts gedrückt wird.' },
+      { id: 6, icon: '🔒', text: 'Schultasche zumachen', easy: true, why: 'Dann fällt unterwegs nichts heraus.' },
+      { id: 7, icon: '🚪', text: 'Schultasche an die Haustür stellen', easy: false, why: 'Morgen musst du sie nicht lange suchen.' } ] },
+    { id: 'pausenbrot', icon: '🥪', name: 'Pausenbrot machen', finale: 'Guten Appetit in der Pause!', steps: [
+      { id: 1, icon: '🧼', text: 'Hände waschen', easy: true, why: 'Wer Essen zubereitet, hat saubere Hände.' },
+      { id: 2, icon: '🍞', text: 'Brot, Messer und Aufstrich bereitlegen', easy: false, why: 'So hast du alles in Reichweite.' },
+      { id: 3, icon: '🔪', text: 'Zwei Scheiben Brot abschneiden', easy: false, why: 'Bitte nur mit Erlaubnis und vorsichtig schneiden.' },
+      { id: 4, icon: '🧈', text: 'Brot mit Butter oder Frischkäse bestreichen', easy: true, why: 'Der Aufstrich kommt auf die Brotscheibe.' },
+      { id: 5, icon: '🥒', text: 'Gurke, Käse oder Wurst darauflegen', easy: true, why: 'Der Belag kommt auf den Aufstrich.' },
+      { id: 6, icon: '🍱', text: 'Brot zusammenklappen und in die Brotdose legen', easy: true, why: 'In der Dose bleibt das Brot frisch.' },
+      { id: 7, icon: '🍎', text: 'Obst dazulegen und die Dose in die Tasche stecken', easy: false, why: 'Obst und Gemüse sind gesund.' } ] },
+    { id: 'strasse', icon: '🚦', name: 'Straße überqueren', finale: 'Wer immer so schaut, kommt sicher auf die andere Seite!', steps: [
+      { id: 1, icon: '🛑', text: 'Am Bordstein stehen bleiben', easy: true, why: 'Nie direkt auf die Straße laufen.' },
+      { id: 2, icon: '👈', text: 'Nach links schauen', easy: true, why: 'Von links kommen die Autos, die näher an dir sind.' },
+      { id: 3, icon: '👉', text: 'Nach rechts schauen', easy: true, why: 'Dann prüfst du die andere Richtung.' },
+      { id: 4, icon: '👀', text: 'Noch einmal nach links schauen', easy: false, why: 'In der Zwischenzeit kann ein Auto gekommen sein.' },
+      { id: 5, icon: '✅', text: 'Losgehen, wenn kein Auto kommt', easy: true, why: 'Nur wenn die Straße frei ist.' },
+      { id: 6, icon: '🚶', text: 'Zügig gehen, aber nicht rennen', easy: false, why: 'Wer rennt, kann stolpern.' } ] },
+    { id: 'tisch', icon: '🍽️', name: 'Tisch decken', finale: 'Schön gedeckt – jetzt schmeckt das Essen gleich doppelt gut!', steps: [
+      { id: 1, icon: '🧽', text: 'Den Tisch abwischen', easy: true, why: 'Auf einem sauberen Tisch wird gegessen.' },
+      { id: 2, icon: '🍽️', text: 'Für jeden einen Teller hinstellen', easy: true, why: 'Jeder Platz bekommt zuerst einen Teller.' },
+      { id: 3, icon: '🍴', text: 'Gabel links und Messer rechts neben den Teller legen', easy: true, why: 'Das Besteck liegt neben dem Teller.' },
+      { id: 4, icon: '🥛', text: 'Gläser oder Becher dazustellen', easy: false, why: 'Sie stehen oben rechts neben dem Teller.' },
+      { id: 5, icon: '🍲', text: 'Das Essen in die Mitte des Tisches stellen', easy: false, why: 'Wenn alles gedeckt ist, kommt das Essen.' },
+      { id: 6, icon: '🔔', text: 'Alle zum Essen rufen', easy: true, why: 'Erst wenn alles bereit ist, kommen alle.' } ] },
+    { id: 'blume', icon: '🌱', name: 'Blume einpflanzen', finale: 'Vergiss nicht, sie regelmäßig zu gießen – dann wächst sie prächtig!', steps: [
+      { id: 1, icon: '🪴', text: 'Blumentopf, Erde und Samen bereitstellen', easy: false, why: 'Alles bereit, dann geht es los.' },
+      { id: 2, icon: '🟤', text: 'Den Topf zur Hälfte mit Erde füllen', easy: true, why: 'So haben die Wurzeln Platz.' },
+      { id: 3, icon: '🌰', text: 'Die Samen oder die Pflanze in die Mitte setzen', easy: true, why: 'In der Mitte wächst sie gleichmäßig.' },
+      { id: 4, icon: '🤲', text: 'Mit Erde auffüllen und leicht andrücken', easy: false, why: 'Damit sie festen Halt hat.' },
+      { id: 5, icon: '🚿', text: 'Vorsichtig gießen', easy: true, why: 'Wasser braucht jede Pflanze zum Wachsen.' },
+      { id: 6, icon: '☀️', text: 'Auf die helle Fensterbank stellen', easy: true, why: 'Pflanzen brauchen Licht.' } ] }
+  ];
+
+  function mountReihenfolge(host, M) {
+    const g = geruest(M);
+    host.append(g.root);
+
+    let thema = THEMEN[0], daten = thema.steps, leicht = false;
+    let richtigeReihe = [], aktuelleReihe = [], versuche = 0, tipps = 0, geloest = false, drag = null;
+    const fertigeThemen = new Set();
+    const byId = id => daten.find(s => s.id === id);
+
+    const menue = auswahlMenue({
+      label: 'Thema', aktuell: THEMEN[0].id,
+      onWahl: id => {
+        if (id === 'zufall') { const andere = THEMEN.filter(t => t !== thema); id = andere[rnd(0, andere.length - 1)].id; }
+        setThema(id);
+      },
+      gruppen: [{ items: THEMEN.map(t => ({ id: t.id, icon: t.icon, titel: t.name })).concat([{ id: 'zufall', icon: '🎲', titel: 'Überraschung' }]) }]
+    });
+    g.auswahl.append(menue.el);
+
+    const segment = el('div', 'segment');
+    segment.setAttribute('role', 'group'); segment.setAttribute('aria-label', 'Schwierigkeit');
+    const bLeicht = el('button', '', ''); bLeicht.type = 'button';
+    const bAlle = el('button', '', ''); bAlle.type = 'button';
+    segment.append(bLeicht, bAlle);
+    g.auswahl.append(segment);
+    bLeicht.addEventListener('click', () => setStufe(true));
+    bAlle.addEventListener('click', () => setStufe(false));
+
+    const liste = el('div', 'm2-liste');
+    liste.setAttribute('aria-label', 'Handlungsschritte');
+    g.arbeit.append(liste);
+
+    const bTipp = knopf('💡 Tipp', '', tipp);
+    const bMisch = knopf('🔀 Neu mischen', '', neueRunde);
+    const bPruefen = knopf('✅ Reihenfolge prüfen', 'btn-primary', pruefen);
+    const bWeiter = knopf('▶ Noch einmal spielen', 'btn-primary', neueRunde); bWeiter.hidden = true;
+    const rechts = el('div', 'rechts'); rechts.append(bPruefen, bWeiter);
+    g.knoepfe.append(bTipp, bMisch, rechts);
+
+    function fortschritt(richtig, zuruecksetzen) {
+      const gesamt = richtigeReihe.length;
+      g.chips.innerHTML = '<span class="chip">' + (zuruecksetzen ? gesamt + ' Schritte' : richtig + ' von ' + gesamt + ' richtig') + '</span>' +
+        '<div class="balken" role="presentation"><div style="width:' + (zuruecksetzen ? 0 : richtig / gesamt * 100) + '%"></div></div>';
+    }
+
+    function zeichne(fokus) {
+      liste.innerHTML = '';
+      aktuelleReihe.forEach((id, index) => {
+        const s = byId(id);
+        const karte = el('article', 'karte' + (geloest ? ' fest' : ''));
+        karte.tabIndex = 0; karte.dataset.id = id;
+        karte.setAttribute('aria-label', 'Platz ' + (index + 1) + ': ' + s.text);
+
+        const nr = el('div', 'nummer', String(index + 1)); nr.setAttribute('aria-hidden', 'true');
+        const ic = el('div', 'k-icon', s.icon); ic.setAttribute('aria-hidden', 'true');
+        const tx = el('div', 'k-text'); tx.textContent = s.text;
+        if (geloest) tx.append(el('small', '', esc(s.why)));
+        const gr = el('div', 'griff', '⠿'); gr.setAttribute('aria-hidden', 'true'); gr.title = 'Zum Verschieben gedrückt halten';
+
+        const wz = el('div', 'werkzeuge');
+        const sp = wbtn('🔊', '', 'Vorlesen', '„' + s.text + '“ vorlesen'); sp.addEventListener('click', () => sprechen(s.text));
+        const hoch = wbtn('▲', 'bew', 'Nach oben', '„' + s.text + '“ nach oben'); hoch.disabled = index === 0; hoch.addEventListener('click', () => verschieben(index, -1));
+        const runter = wbtn('▼', 'bew', 'Nach unten', '„' + s.text + '“ nach unten'); runter.disabled = index === aktuelleReihe.length - 1; runter.addEventListener('click', () => verschieben(index, 1));
+        wz.append(sp, hoch, runter);
+
+        karte.append(nr, ic, tx, gr, wz);
+        if (!geloest) {
+          gr.addEventListener('pointerdown', e => ziehenStart(e, karte));
+          karte.addEventListener('keydown', e => {
+            if (e.target !== karte) return;
+            if (e.key === 'ArrowUp') { e.preventDefault(); verschieben(aktuelleReihe.indexOf(id), -1); }
+            if (e.key === 'ArrowDown') { e.preventDefault(); verschieben(aktuelleReihe.indexOf(id), 1); }
+          });
+        }
+        liste.append(karte);
+      });
+      if (fokus != null && liste.children[fokus]) liste.children[fokus].focus({ preventScroll: true });
+      fortschritt(0, true);
+    }
+    function wbtn(text, cls, title, aria) {
+      const b = el('button', 'wbtn ' + cls, text);
+      b.type = 'button'; b.title = title; b.setAttribute('aria-label', aria);
+      return b;
+    }
+
+    /* ----- Ziehen am Griff ----- */
+    function ziehenStart(e, karte) {
+      if (geloest || drag) return;
+      e.preventDefault();
+      markenLoeschen(); feedbackLeeren(g.fb);
+      const r = karte.getBoundingClientRect();
+      drag = { karte, id: e.pointerId, versatz: e.clientY - r.top, y: e.clientY };
+      karte.classList.add('dragging');
+      document.addEventListener('pointermove', ziehenBewegt, { passive: false });
+      document.addEventListener('pointerup', ziehenEnde);
+      document.addEventListener('pointercancel', ziehenEnde);
+      ton(TON.klick, 0.05);
+    }
+    function ziehenBewegt(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      e.preventDefault();
+      drag.y = e.clientY;
+      ziehenLayout();
+      const rand = 70;
+      if (e.clientY < rand) window.scrollBy(0, -14);
+      else if (e.clientY > window.innerHeight - rand) window.scrollBy(0, 14);
+    }
+    function ziehenLayout() {
+      const k = drag.karte;
+      k.style.transform = 'none';
+      let bewegt = true;
+      while (bewegt) {
+        bewegt = false;
+        const vor = k.previousElementSibling, nach = k.nextElementSibling;
+        if (vor) {
+          const r = vor.getBoundingClientRect();
+          if (drag.y < r.top + r.height / 2) { liste.insertBefore(vor, k.nextSibling); bewegt = true; continue; }
+        }
+        if (nach) {
+          const r = nach.getBoundingClientRect();
+          if (drag.y > r.top + r.height / 2) { liste.insertBefore(nach, k); bewegt = true; }
+        }
+      }
+      const top = k.getBoundingClientRect().top;
+      k.style.transform = 'translateY(' + (drag.y - drag.versatz - top) + 'px) scale(1.02)';
+      [...liste.children].forEach((c, i) => { c.querySelector('.nummer').textContent = i + 1; });
+    }
+    function ziehenEnde(e) {
+      if (!drag || (e && e.pointerId !== drag.id)) return;
+      document.removeEventListener('pointermove', ziehenBewegt);
+      document.removeEventListener('pointerup', ziehenEnde);
+      document.removeEventListener('pointercancel', ziehenEnde);
+      const k = drag.karte;
+      k.classList.remove('dragging'); k.style.transform = '';
+      aktuelleReihe = [...liste.children].map(c => Number(c.dataset.id));
+      const neu = aktuelleReihe.indexOf(Number(k.dataset.id));
+      drag = null;
+      ton([330], 0.06);
+      zeichne(neu);
+    }
+
+    function verschieben(index, richtung) {
+      const neu = index + richtung;
+      if (geloest || neu < 0 || neu >= aktuelleReihe.length) return;
+      [aktuelleReihe[index], aktuelleReihe[neu]] = [aktuelleReihe[neu], aktuelleReihe[index]];
+      markenLoeschen(); feedbackLeeren(g.fb);
+      ton([380], 0.05);
+      zeichne();
+      const karte = liste.children[neu];
+      const btn = karte.querySelector('.wbtn.bew:' + (richtung < 0 ? 'nth-of-type(2)' : 'nth-of-type(3)'));
+      (btn && !btn.disabled ? btn : karte).focus({ preventScroll: true });
+    }
+
+    /* ----- Prüfen, Tipp ----- */
+    function markenLoeschen() {
+      liste.querySelectorAll('.karte').forEach(k => k.classList.remove('richtig', 'nochmal', 'tipp'));
+      fortschritt(0, true);
+    }
+    function pruefen() {
+      if (geloest) return;
+      versuche++;
+      let richtig = 0;
+      [...liste.children].forEach((k, i) => {
+        k.classList.remove('richtig', 'nochmal', 'tipp');
+        if (aktuelleReihe[i] === richtigeReihe[i]) { k.classList.add('richtig'); richtig++; } else k.classList.add('nochmal');
+      });
+      fortschritt(richtig, false);
+      if (richtig === richtigeReihe.length) { gewonnen(); return; }
+      ton(TON.nochmal, 0.12);
+      feedback(g.fb, { typ: 'retry', titel: richtig === 0 ? 'Probiere es noch einmal!' : 'Gut dran!',
+        html: richtig === 0
+          ? 'Was machst du als <strong>Allererstes</strong>? Beginne mit dem ersten Schritt.'
+          : '<strong>' + richtig + ' von ' + richtigeReihe.length + '</strong> Karten stehen schon richtig (✓). Bei den Karten mit ↻ stimmt der Platz noch nicht.' });
+    }
+    function tipp() {
+      if (geloest) return;
+      markenLoeschen();
+      const pos = aktuelleReihe.findIndex((id, i) => id !== richtigeReihe[i]);
+      if (pos === -1) { pruefen(); return; }
+      tipps++;
+      const s = byId(richtigeReihe[pos]);
+      feedback(g.fb, { typ: 'hint', titel: 'Tipp', html: 'Auf Platz <strong>' + (pos + 1) + '</strong> gehört: „' + esc(s.text) + '“.' });
+      const ziel = [...liste.children].find(k => Number(k.dataset.id) === s.id);
+      if (ziel) { ziel.classList.add('tipp'); ziel.scrollIntoView({ block: 'nearest', behavior: reduziert() ? 'auto' : 'smooth' }); }
+    }
+    function gewonnen() {
+      geloest = true;
+      const n = bewerten(versuche - 1, tipps);
+      Speicher.punkte('reihe', n);
+      fertigeThemen.add(thema.id); menue.markiere(thema.id);
+      zeichne();
+      liste.querySelectorAll('.karte').forEach(k => k.classList.add('richtig'));
+      fortschritt(richtigeReihe.length, false);
+      ton(TON.super, 0.15); konfetti();
+      feedback(g.fb, { typ: 'success', titel: 'Super gemacht!', sterne: n,
+        html: 'Alle Schritte stehen in der richtigen Reihenfolge. ' + esc(thema.finale) });
+      bPruefen.hidden = bTipp.hidden = bMisch.hidden = true; bWeiter.hidden = false;
+      bWeiter.focus({ preventScroll: true });
+    }
+
+    function neueRunde() {
+      richtigeReihe = daten.filter(s => !leicht || s.easy).map(s => s.id);
+      aktuelleReihe = mischen(richtigeReihe);
+      while (aktuelleReihe.every((id, i) => id === richtigeReihe[i])) aktuelleReihe = mischen(richtigeReihe);
+      versuche = 0; tipps = 0; geloest = false;
+      bPruefen.hidden = bTipp.hidden = bMisch.hidden = false; bWeiter.hidden = true;
+      feedbackLeeren(g.fb);
+      zeichne();
+    }
+    function setStufe(l) {
+      leicht = l;
+      bLeicht.setAttribute('aria-pressed', String(l)); bAlle.setAttribute('aria-pressed', String(!l));
+      neueRunde();
+    }
+    function setThema(id) {
+      thema = THEMEN.find(t => t.id === id) || THEMEN[0];
+      daten = thema.steps;
+      menue.setze(thema.id);
+      const leichtAnz = daten.filter(s => s.easy).length;
+      bLeicht.textContent = '⭐ Leicht (' + leichtAnz + ')';
+      bAlle.textContent = '⭐⭐ Alle (' + daten.length + ')';
+      bLeicht.setAttribute('aria-label', 'Leicht, ' + leichtAnz + ' Schritte');
+      bAlle.setAttribute('aria-label', 'Alle ' + daten.length + ' Schritte');
+      neueRunde();
+    }
+    bLeicht.setAttribute('aria-pressed', 'false'); bAlle.setAttribute('aria-pressed', 'true');
+    setThema(THEMEN[0].id);
+
+    return () => {
+      document.removeEventListener('pointermove', ziehenBewegt);
+      document.removeEventListener('pointerup', ziehenEnde);
+      document.removeEventListener('pointercancel', ziehenEnde);
+      try { speechSynthesis.cancel(); } catch (e) { }
+    };
+  }
+
+  /* =================================================================
+     WERKSTATT 3 – Sortieren wie ein Computer (BubbleSort)
+     ================================================================= */
+  const zahl = (v, text) => ({ name: text, value: v, html: '<span class="lbl">' + esc(text) + '</span>' });
+  const dezText = x => String(x).replace('.', ',');
+  const ints = (min, max, n) => { const p = []; for (let i = min; i <= max; i++) p.push(i); return pick(p, n); };
+  function aus(liste, render) {
+    return n => pick(liste.map((o, i) => ({ o, i })), n)
+      .map(({ o, i }) => ({ name: o.t, value: o.v ?? i, html: render(o), bg: o.bg, fg: o.fg }));
+  }
+  const nurText = o => '<span class="lbl t">' + esc(o.t) + '</span>';
+  const emoText = o => '<span class="emo">' + o.e + '</span><span class="lbl t">' + esc(o.t) + '</span>';
+  const mittelText = t => '<span class="lbl t" style="font-size:clamp(1rem,calc(30cqw/var(--n,6)),2rem)">' + t + '</span>';
+
+  function uhr(h, m) {
+    const pt = (len, grad) => { const r = grad * Math.PI / 180; return [50 + len * Math.sin(r), 50 - len * Math.cos(r)]; };
+    let ticks = '';
+    for (let i = 0; i < 12; i++) {
+      const r = i * 30 * Math.PI / 180, a = i % 3 === 0 ? 38 : 41;
+      ticks += '<line x1="' + (50 + a * Math.sin(r)) + '" y1="' + (50 - a * Math.cos(r)) + '" x2="' + (50 + 45 * Math.sin(r)) + '" y2="' + (50 - 45 * Math.cos(r)) + '" stroke="#111" stroke-width="' + (i % 3 === 0 ? 3 : 1.5) + '"/>';
+    }
+    const std = pt(25, (h % 12 + m / 60) * 30), min = pt(38, m * 6);
+    return '<svg class="clock" viewBox="0 0 100 100" role="img" aria-label="' + h + ':' + String(m).padStart(2, '0') + ' Uhr">' +
+      '<circle cx="50" cy="50" r="47" fill="#fff" stroke="#111" stroke-width="3"/>' + ticks +
+      '<line x1="50" y1="50" x2="' + std[0] + '" y2="' + std[1] + '" stroke="#111" stroke-width="6" stroke-linecap="round"/>' +
+      '<line x1="50" y1="50" x2="' + min[0] + '" y2="' + min[1] + '" stroke="#b42318" stroke-width="3.5" stroke-linecap="round"/>' +
+      '<circle cx="50" cy="50" r="3" fill="#111"/></svg>';
+  }
+  function uhrzeiten(n, analog) {
+    const benutzt = new Set(), out = [];
+    let guard = 0;
+    while (out.length < n && guard++ < 500) {
+      const h = rnd(6, 12), m = [0, 15, 30, 45][rnd(0, 3)], v = h * 60 + m;
+      if (benutzt.has(v)) continue;
+      benutzt.add(v);
+      const t = h + ':' + String(m).padStart(2, '0') + ' Uhr';
+      out.push({ name: t, value: v, html: analog ? uhr(h, m) : '<span class="lbl t">' + t + '</span>' });
+    }
+    return out;
+  }
+  function aufgabenRechnen(n, art) {
+    const benutzt = new Set(), out = [];
+    let guard = 0;
+    while (out.length < n && guard++ < 1000) {
+      let t, v;
+      if (art === 'einmaleins') { const a = rnd(2, 10), b = rnd(2, 10); t = a + ' · ' + b; v = a * b; }
+      else if (rnd(0, 1)) { const a = rnd(1, 19), b = rnd(1, 20 - a); t = a + ' + ' + b; v = a + b; }
+      else { const a = rnd(3, 20), b = rnd(1, a); t = a + ' − ' + b; v = a - b; }
+      if (benutzt.has(v)) continue;
+      benutzt.add(v);
+      out.push({ name: t, value: v, html: mittelText(t) });
+    }
+    return out;
+  }
+
+  const BRUECHE = [[1,2],[1,3],[1,4],[1,5],[1,6],[1,8],[1,10],[2,3],[2,5],[3,4],[3,5],[3,8],[4,5],[5,6],[5,8],[7,8],[7,10]];
+  const FARBEN = [
+    { t: 'Weiß', c: '#ffffff' }, { t: 'Gelb', c: '#ffe600' }, { t: 'Hellblau', c: '#8fd3f4' },
+    { t: 'Orange', c: '#f28c28' }, { t: 'Rot', c: '#d93636' }, { t: 'Violett', c: '#713c91' },
+    { t: 'Dunkelgrün', c: '#1b5e20' }, { t: 'Schwarz', c: '#111111' }
+  ].map(f => {
+    const r = parseInt(f.c.slice(1, 3), 16), g = parseInt(f.c.slice(3, 5), 16), b = parseInt(f.c.slice(5, 7), 16);
+    const hell = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    return { t: f.t, v: hell, bg: f.c, fg: hell > 0.5 ? '#111' : '#fff' };
+  });
+  const DICE = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  const DOTFARBEN = ['#1769aa', '#b42318', '#197a45', '#c26a00', '#713c91'];
+  const SETS = [
+    [{ e: '🥚', t: 'Ei' }, { e: '🐛', t: 'Raupe' }, { e: '🧶', t: 'Puppe' }, { e: '🦋', t: 'Schmetterling' }],
+    [{ e: '🫧', t: 'Laich' }, { e: '🐟', t: 'Kaulquappe' }, { e: '🐸', t: 'Frosch' }],
+    [{ e: '🌰', t: 'Samen' }, { e: '🌱', t: 'Keimling' }, { e: '🪴', t: 'Pflanze' }, { e: '🌻', t: 'Blüte' }]
+  ];
+
+  const AUFGABEN = [
+    { id: 'z20', gruppe: 'Zahlen & Rechnen', icon: '🔢', titel: 'Zahlen bis 20', lo: 'kleinste Zahl', hi: 'größte Zahl', min: 3, max: 10, def: 6,
+      make: n => ints(1, 20, n).map(v => zahl(v, v)) },
+    { id: 'z100', gruppe: 'Zahlen & Rechnen', icon: '💯', titel: 'Zahlen bis 100', lo: 'kleinste Zahl', hi: 'größte Zahl', min: 3, max: 10, def: 6,
+      make: n => ints(1, 99, n).map(v => zahl(v, v)) },
+    { id: 'z1000', gruppe: 'Zahlen & Rechnen', icon: '🔟', titel: 'Zahlen bis 1000', lo: 'kleinste Zahl', hi: 'größte Zahl', min: 3, max: 10, def: 6,
+      make: n => ints(101, 999, n).map(v => zahl(v, v)) },
+    { id: 'mengen', gruppe: 'Zahlen & Rechnen', icon: '🔴', titel: 'Mengen (Punkte)', lo: 'wenigsten Punkte', hi: 'meisten Punkte', hinweis: 'Zähle die Punkte!', min: 3, max: 8, def: 5,
+      make: n => {
+        const farbe = DOTFARBEN[rnd(0, DOTFARBEN.length - 1)];
+        return ints(1, 10, n).map(v => ({ name: v + ' Punkte', value: v, html: '<span class="dots" style="--dot:' + farbe + '">' + '<i></i>'.repeat(v) + '</span>' }));
+      } },
+    { id: 'wuerfel', gruppe: 'Zahlen & Rechnen', icon: '🎲', titel: 'Würfelbilder', lo: 'wenigsten Augen', hi: 'meisten Augen', min: 3, max: 6, def: 5,
+      make: n => ints(1, 6, n).map(v => ({ name: v + ' Augen', value: v,
+        html: '<span class="dice">' + [0,1,2,3,4,5,6,7,8].map(i => '<i class="' + (DICE[v].includes(i) ? '' : 'leer') + '"></i>').join('') + '</span>' })) },
+    { id: 'plusminus', gruppe: 'Zahlen & Rechnen', icon: '➕', titel: 'Plus- und Minusaufgaben', lo: 'kleinstes Ergebnis', hi: 'größtes Ergebnis',
+      hinweis: 'Rechne zuerst im Kopf. Sortiere nach dem Ergebnis!', min: 3, max: 8, def: 5, make: n => aufgabenRechnen(n, 'plusminus') },
+    { id: 'einmaleins', gruppe: 'Zahlen & Rechnen', icon: '✖️', titel: 'Einmaleins', lo: 'kleinstes Ergebnis', hi: 'größtes Ergebnis',
+      hinweis: 'Rechne zuerst im Kopf. Sortiere nach dem Ergebnis!', min: 3, max: 8, def: 5, make: n => aufgabenRechnen(n, 'einmaleins') },
+    { id: 'dezimal', gruppe: 'Zahlen & Rechnen', icon: '🔹', titel: 'Dezimalzahlen', lo: 'kleinste Zahl', hi: 'größte Zahl',
+      hinweis: 'Achte auf die Stellen nach dem Komma.', min: 3, max: 8, def: 5,
+      make: n => ints(5, 499, n).map(h => zahl(h / 100, dezText(h % 10 === 0 ? (h / 100).toFixed(1) : (h / 100).toFixed(2)))) },
+    { id: 'brueche', gruppe: 'Zahlen & Rechnen', icon: '🍕', titel: 'Brüche', lo: 'kleinster Bruch', hi: 'größter Bruch', min: 3, max: 8, def: 5,
+      make: n => pick(BRUECHE, n).map(([z, nn]) => ({ name: z + '/' + nn, value: z / nn, html: '<span class="lbl bruch"><span>' + z + '</span><span>' + nn + '</span></span>' })) },
+    { id: 'temp', gruppe: 'Zahlen & Rechnen', icon: '🌡️', titel: 'Temperaturen', lo: 'kälteste Temperatur', hi: 'wärmste Temperatur',
+      hinweis: 'Minus-Grade sind kälter als 0 °C!', min: 3, max: 8, def: 5,
+      make: n => ints(-15, 30, n).map(v => ({ name: v + ' °C', value: v, html: '<span class="lbl t">' + v + ' °C</span>' })) },
+
+    { id: 'tiere', gruppe: 'Größen & Sachen', icon: '🐘', titel: 'Tiere nach Größe', lo: 'kleinstes Tier', hi: 'größtes Tier',
+      hinweis: 'Wie groß wird das Tier ungefähr?', min: 3, max: 8, def: 5,
+      make: aus([
+        { e: '🐜', t: 'Ameise', v: 1 }, { e: '🐝', t: 'Biene', v: 2 }, { e: '🐭', t: 'Maus', v: 7 },
+        { e: '🐸', t: 'Frosch', v: 10 }, { e: '🦔', t: 'Igel', v: 20 }, { e: '🐱', t: 'Katze', v: 30 },
+        { e: '🐶', t: 'Hund', v: 50 }, { e: '🐑', t: 'Schaf', v: 80 }, { e: '🐴', t: 'Pferd', v: 160 },
+        { e: '🐘', t: 'Elefant', v: 300 }, { e: '🦒', t: 'Giraffe', v: 500 }
+      ], emoText) },
+    { id: 'laengen', gruppe: 'Größen & Sachen', icon: '📏', titel: 'Längen', lo: 'kürzeste Länge', hi: 'längste Länge',
+      hinweis: 'Achte auf die Einheiten (mm, cm, m, km)!', min: 3, max: 8, def: 5,
+      make: aus([
+        { t: '5 mm', v: 5 }, { t: '3 cm', v: 30 }, { t: '10 cm', v: 100 }, { t: '15 cm', v: 150 },
+        { t: '50 cm', v: 500 }, { t: '1 m', v: 1000 }, { t: '2 m', v: 2000 }, { t: '800 m', v: 800000 },
+        { t: '1 km', v: 1000000 }, { t: '3 km', v: 3000000 }
+      ], o => mittelText(o.t)) },
+    { id: 'gewichte', gruppe: 'Größen & Sachen', icon: '⚖️', titel: 'Gewichte', lo: 'leichtestes Gewicht', hi: 'schwerstes Gewicht',
+      hinweis: 'Achte auf die Einheiten (g, kg, t)!', min: 3, max: 8, def: 5,
+      make: aus([
+        { t: '5 g', v: 5 }, { t: '50 g', v: 50 }, { t: '100 g', v: 100 }, { t: '200 g', v: 200 },
+        { t: '500 g', v: 500 }, { t: '750 g', v: 750 }, { t: '1 kg', v: 1000 }, { t: '2 kg', v: 2000 },
+        { t: '3 kg', v: 3000 }, { t: '10 kg', v: 10000 }, { t: '1 t', v: 1000000 }
+      ], o => mittelText(o.t)) },
+    { id: 'geld', gruppe: 'Größen & Sachen', icon: '💶', titel: 'Geldbeträge', lo: 'kleinster Betrag', hi: 'größter Betrag',
+      hinweis: '100 Cent sind 1 Euro.', min: 3, max: 8, def: 5,
+      make: n => pick([5, 10, 20, 50, 100, 150, 200, 250, 500, 1000, 1250, 2000, 5000], n).map(c => {
+        const t = c < 100 ? c + ' ct' : dezText((c / 100).toFixed(2)) + ' €';
+        return { name: t, value: c, html: mittelText(t) };
+      }) },
+
+    { id: 'buchstaben', gruppe: 'Sprache', icon: '🔤', titel: 'Buchstaben (ABC)', lo: 'Buchstabe am Anfang des Alphabets', hi: 'Buchstabe am Ende des Alphabets', min: 3, max: 10, def: 6,
+      make: n => pick('ABCDEFGHIJKLMNOPRSTUVWZ'.split(''), n).map(b => ({ name: b, value: b, html: '<span class="lbl">' + b + '</span>' })) },
+    { id: 'woerter', gruppe: 'Sprache', icon: '📖', titel: 'Wörter nach dem ABC', lo: 'Wort, das im ABC zuerst kommt', hi: 'Wort, das im ABC zuletzt kommt',
+      hinweis: 'Schau auf den ersten Buchstaben.', min: 3, max: 8, def: 5,
+      make: n => pick(['Apfel','Banane','Clown','Dach','Esel','Fisch','Gans','Hund','Igel','Jacke','Katze','Lampe','Maus','Nase','Ohr','Pizza','Rose','Sonne','Tisch','Uhr','Vogel','Wolke','Zebra'], n)
+        .map(w => ({ name: w, value: w, html: '<span class="lbl t">' + w + '</span>' })) },
+    { id: 'woerter2', gruppe: 'Sprache', icon: '📚', titel: 'Wörter mit gleichem Anfang', lo: 'Wort, das im ABC zuerst kommt', hi: 'Wort, das im ABC zuletzt kommt',
+      hinweis: 'Alle Wörter beginnen mit H. Schau auf den zweiten, dann dritten Buchstaben.', min: 3, max: 8, def: 5,
+      make: n => pick(['Hand','Hase','Haus','Heft','Hemd','Herz','Hof','Hose','Hund','Hut'], n)
+        .map(w => ({ name: w, value: w, html: '<span class="lbl t">' + w + '</span>' })) },
+
+    { id: 'wochentage', gruppe: 'Zeit & Alltag', icon: '📅', titel: 'Wochentage', lo: 'früherer Wochentag', hi: 'späterer Wochentag',
+      hinweis: 'Die Woche beginnt am Montag.', min: 3, max: 7, def: 5,
+      make: aus(['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'].map(t => ({ t })), nurText) },
+    { id: 'monate', gruppe: 'Zeit & Alltag', icon: '🗓️', titel: 'Monate', lo: 'früherer Monat', hi: 'späterer Monat', min: 3, max: 8, def: 5,
+      make: aus(['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'].map(t => ({ t })), nurText) },
+    { id: 'uhrAnalog', gruppe: 'Zeit & Alltag', icon: '🕒', titel: 'Uhrzeiten (Analoguhr)', lo: 'früheste Uhrzeit', hi: 'späteste Uhrzeit',
+      hinweis: 'Alle Uhrzeiten liegen am Vormittag (zwischen 6 und 12 Uhr).', min: 3, max: 8, def: 5, make: n => uhrzeiten(n, true) },
+    { id: 'uhrDigital', gruppe: 'Zeit & Alltag', icon: '⏰', titel: 'Uhrzeiten (digital)', lo: 'früheste Uhrzeit', hi: 'späteste Uhrzeit',
+      hinweis: 'Alle Uhrzeiten liegen am Vormittag (zwischen 6 und 12 Uhr).', min: 3, max: 8, def: 5, make: n => uhrzeiten(n, false) },
+    { id: 'tag', gruppe: 'Zeit & Alltag', icon: '🌞', titel: 'Mein Tagesablauf', lo: 'Das passiert zuerst', hi: 'Das passiert zuletzt', min: 3, max: 7, def: 5,
+      make: aus([
+        { e: '🌅', t: 'Aufstehen' }, { e: '🪥', t: 'Zähne putzen' }, { e: '🥣', t: 'Frühstücken' },
+        { e: '🎒', t: 'Zur Schule gehen' }, { e: '🍝', t: 'Mittagessen' }, { e: '📚', t: 'Hausaufgaben' }, { e: '🌙', t: 'Schlafen' }
+      ], emoText) },
+    { id: 'entwicklung', gruppe: 'Zeit & Alltag', icon: '🦋', titel: 'Entwicklung (Kreislauf)', lo: 'frühester Schritt', hi: 'letzter Schritt',
+      hinweis: 'Bei jeder neuen Aufgabe kommt ein anderes Lebewesen oder eine andere Pflanze.', min: 3, max: 4, def: 4,
+      make: n => {
+        const s = SETS[rnd(0, SETS.length - 1)];
+        return pick(s.map((o, i) => ({ o, i })), Math.min(n, s.length)).map(({ o, i }) => ({ name: o.t, value: i, html: emoText(o) }));
+      } },
+    { id: 'arbeit', gruppe: 'Zeit & Alltag', icon: '📝', titel: 'Arbeitsschritte', lo: 'Schritt, der zuerst kommt', hi: 'Schritt, der zuletzt kommt', min: 3, max: 5, def: 5,
+      make: aus([
+        { t: 'Material bereitlegen' }, { t: 'Aufgabe lesen' }, { t: 'Lösung bearbeiten' }, { t: 'Antwort aufschreiben' }, { t: 'Ergebnis prüfen' }
+      ], nurText) },
+
+    { id: 'farben', gruppe: 'Farben', icon: '🎨', titel: 'Farben nach Helligkeit', lo: 'dunkelste Farbe', hi: 'hellste Farbe',
+      hinweis: 'Wie hell oder dunkel wirkt die Farbe?', min: 3, max: 8, def: 5, startDesc: true,
+      make: aus(FARBEN, o => '<span class="lbl t">' + esc(o.t) + '</span>') },
+    { id: 'grau', gruppe: 'Farben', icon: '🌫️', titel: 'Graustufen', lo: 'dunkelstes Grau', hi: 'hellstes Grau', min: 3, max: 8, def: 5, startDesc: true,
+      make: n => ints(0, 9, n).map(i => {
+        const hell = 5 + i * 10, gr = Math.round(hell * 2.55);
+        return { name: '', value: hell, bg: 'rgb(' + gr + ',' + gr + ',' + gr + ')', fg: '#111', html: '<span class="lbl">&nbsp;</span>' };
+      }) }
+  ];
+
+  function mountSortieren(host, M) {
+    const g = geruest(M);
+    host.append(g.root);
+
+    let aufgabe = AUFGABEN[0];
+    const einst = { n: aufgabe.def, absteigend: false, zufall: false };
+    let state = {};
+
+    const menue = auswahlMenue({
+      label: 'Aufgabe', aktuell: aufgabe.id,
+      onWahl: id => {
+        aufgabe = AUFGABEN.find(a => a.id === id);
+        einst.n = Math.max(aufgabe.min, Math.min(aufgabe.max, einst.n));
+        einst.absteigend = !!aufgabe.startDesc;
+        neueAufgabe();
+      },
+      gruppen: [...new Set(AUFGABEN.map(a => a.gruppe))].map(gr => ({
+        name: gr, items: AUFGABEN.filter(a => a.gruppe === gr).map(a => ({ id: a.id, icon: a.icon, titel: a.titel }))
+      }))
+    });
+    g.auswahl.append(menue.el);
+
+    const steuer = el('div', '');
+    steuer.style.cssText = 'display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;';
+    steuer.innerHTML =
+      '<div class="stepper" role="group" aria-label="Anzahl der Kästchen"><span class="lab">Kästchen</span>' +
+      '<button type="button" class="minus" aria-label="Ein Kästchen weniger">−</button><output class="anzahl">6</output>' +
+      '<button type="button" class="plus" aria-label="Ein Kästchen mehr">+</button></div>' +
+      '<label class="check"><input type="checkbox" class="zufall"> 🎲 zufällig</label>';
+    const bRichtung = knopf('⇄ Richtung', '', () => { einst.absteigend = !einst.absteigend; neueAufgabe(); });
+    steuer.append(bRichtung);
+    g.auswahl.append(steuer);
+    const minus = $('.minus', steuer), plus = $('.plus', steuer), anzahl = $('.anzahl', steuer), zufall = $('.zufall', steuer);
+    minus.addEventListener('click', () => { einst.n = Math.max(aufgabe.min, einst.n - 1); neueAufgabe(); });
+    plus.addEventListener('click', () => { einst.n = Math.min(aufgabe.max, einst.n + 1); neueAufgabe(); });
+    zufall.addEventListener('change', () => { einst.zufall = zufall.checked; neueAufgabe(); });
+
+    g.arbeit.innerHTML = '<div class="m3-zeile"><p class="m3-ziel"></p></div><p class="m3-hinweis"></p><div class="items"></div>' +
+      '<p class="legende-m3">Gelb = diese beiden Nachbarn vergleichst du · ✓ = steht schon am richtigen Platz</p>';
+    const ziel = $('.m3-ziel', g.arbeit), hinweis = $('.m3-hinweis', g.arbeit), box = $('.items', g.arbeit);
+    $('.m3-zeile', g.arbeit).append(g.chips);
+
+    const bTipp = knopf('💡 Tipp', '', tipp);
+    const bNeu = knopf('🔀 Neue Aufgabe', '', () => neueAufgabe());
+    const bWeiter = knopf('▶ Nächste Aufgabe', 'btn-primary', () => neueAufgabe()); bWeiter.hidden = true;
+    const rechts = el('div', 'rechts'); rechts.append(bWeiter);
+    g.knoepfe.append(bTipp, bNeu, rechts);
+
+    function cmp(a, b) { return typeof a.value === 'string' ? a.value.localeCompare(b.value, 'de') : a.value - b.value; }
+    function linksRichtig(a, b) { const c = cmp(a, b); return (einst.absteigend ? -c : c) <= 0; }
+    function istSortiert(items) {
+      for (let i = 0; i < items.length - 1; i++) if (!linksRichtig(items[i], items[i + 1])) return false;
+      return true;
+    }
+
+    function neueAufgabe() {
+      let n = einst.zufall ? rnd(Math.min(4, aufgabe.max), aufgabe.max) : einst.n;
+      n = Math.max(aufgabe.min, Math.min(aufgabe.max, n));
+      let items, versuche = 0;
+      do { items = mischen(aufgabe.make(n)); } while (items.length > 2 && istSortiert(items) && ++versuche < 10);
+      n = items.length; einst.n = n;
+      state = { items, pos: 0, end: n - 1, durchlauf: 1, tauschDurchlauf: 0, tausch: 0, vergleiche: 0, umwege: 0, tipps: 0, tippPos: -1, tippN: 0, fertig: false };
+      menue.setze(aufgabe.id);
+      feedbackLeeren(g.fb);
+      bTipp.hidden = bNeu.hidden = false; bWeiter.hidden = true;
+      render();
+    }
+
+    function zielText() {
+      return {
+        lo: einst.absteigend ? aufgabe.hi : aufgabe.lo,
+        hi: einst.absteigend ? aufgabe.lo : aufgabe.hi
+      };
+    }
+    function bezeichnung(it) { return it.name !== '' && it.name !== undefined ? '„' + it.name + '“' : null; }
+
+    function antwort(index) {
+      if (state.fertig) return;
+      const l = state.pos, r = l + 1;
+      if (index !== l && index !== r) {
+        feedback(g.fb, { typ: 'info', titel: 'Fast!', html: 'Tippe auf eines der beiden <strong>gelben</strong> Kästchen.' });
+        return;
+      }
+      const a = state.items[l], b = state.items[r];
+      const erwartet = linksRichtig(a, b) ? l : r;
+
+      if (index !== erwartet) {
+        state.umwege++;
+        const z = zielText();
+        ton(TON.nochmal, 0.12);
+        feedback(g.fb, { typ: 'retry', titel: 'Probiere es noch einmal!',
+          html: 'Links steht die <strong>' + esc(z.lo) + '</strong>, rechts die <strong>' + esc(z.hi) + '</strong>.' });
+        render({ shake: index });
+        return;
+      }
+
+      state.vergleiche++;
+      ton(TON.gut, 0.08);
+      const na = bezeichnung(a), nb = bezeichnung(b);
+      let msg, pop = [];
+      if (erwartet === r) {
+        [state.items[l], state.items[r]] = [b, a];
+        state.tausch++; state.tauschDurchlauf++;
+        pop = [l, r];
+        msg = na && nb ? 'Richtig! ' + esc(na) + ' und ' + esc(nb) + ' tauschen die Plätze.' : 'Richtig! Die beiden Kästchen tauschen die Plätze.';
+      } else {
+        msg = 'Richtig! Die beiden stehen schon richtig – es wird nichts getauscht.';
+      }
+      state.tippN = 0;
+
+      state.pos++;
+      if (state.pos >= state.end) {
+        const ohneTausch = state.tauschDurchlauf === 0;
+        const beendet = state.durchlauf;
+        state.end--;
+        if (ohneTausch || state.end <= 0) {
+          state.fertig = true;
+          render({ pop });
+          ergebnis(ohneTausch && state.end > 0);
+          return;
+        }
+        state.durchlauf++; state.pos = 0; state.tauschDurchlauf = 0;
+        msg += '<br>✔ <strong>Durchlauf ' + beendet + ' ist fertig.</strong> Rechts steht ein Kästchen sicher am richtigen Platz (grün). Weiter mit Durchlauf ' + state.durchlauf + ' ab links.';
+      }
+      feedback(g.fb, { typ: 'success', titel: 'Richtig!', html: msg.replace(/^Richtig!\s*/, '') });
+      render({ pop });
+    }
+
+    function ergebnis(frueh) {
+      const n = bewerten(state.umwege, state.tipps);
+      Speicher.punkte('sort', n);
+      menue.markiere(aufgabe.id);
+      const extra = frueh ? ' Im letzten Durchlauf wurde <strong>nichts mehr getauscht</strong> – fertig!' : '';
+      ton(TON.super, 0.15); konfetti();
+      feedback(g.fb, { typ: 'success', titel: 'Super gemacht!', sterne: n,
+        html: 'Alles ist richtig sortiert.' + extra + ' (' + state.durchlauf + ' Durchläufe · ' + state.vergleiche + ' Vergleiche · ' + state.tausch + ' Tausche)',
+        vorlesen: 'Alles ist richtig sortiert.' });
+      bTipp.hidden = bNeu.hidden = true; bWeiter.hidden = false;
+      bWeiter.focus({ preventScroll: true });
+    }
+
+    function tipp() {
+      if (state.fertig) return;
+      state.tipps++;
+      const z = zielText();
+      const l = state.pos, r = l + 1;
+      const gleich = state.tippPos === state.pos;
+      state.tippPos = state.pos; state.tippN = gleich ? state.tippN + 1 : 1;
+      let html = 'Links soll die <strong>' + esc(z.lo) + '</strong> stehen. Welches der beiden gelben Kästchen ist das?';
+      if (state.tippN >= 2) {
+        const richtig = linksRichtig(state.items[l], state.items[r]) ? l : r;
+        const k = box.children[richtig];
+        if (k) { k.classList.add('puls'); setTimeout(() => k.classList.remove('puls'), 2400); }
+        html = 'Das <strong>leuchtende</strong> Kästchen muss weiter links stehen.';
+      }
+      feedback(g.fb, { typ: 'hint', titel: 'Tipp', html });
+    }
+
+    function leiste() {
+      const n = state.items ? state.items.length : einst.n;
+      anzahl.textContent = n;
+      minus.disabled = einst.zufall || einst.n <= aufgabe.min;
+      plus.disabled = einst.zufall || einst.n >= aufgabe.max;
+      const z = zielText();
+      ziel.innerHTML = '◀ links: <strong>' + esc(z.lo) + '</strong> &nbsp;·&nbsp; rechts: <strong>' + esc(z.hi) + '</strong> ▶';
+      hinweis.textContent = aufgabe.hinweis || '';
+      hinweis.hidden = !aufgabe.hinweis;
+      if (!state.items) return;
+      const chips = [];
+      if (state.fertig) chips.push('Fertig sortiert ✓');
+      else {
+        chips.push('Durchlauf ' + state.durchlauf + ' von höchstens ' + (n - 1));
+        chips.push('Vergleich ' + (state.pos + 1) + ' von ' + state.end);
+      }
+      chips.push('Getauscht: ' + state.tausch);
+      g.chips.innerHTML = chips.map(c => '<span class="chip">' + c + '</span>').join('');
+    }
+
+    function render(opt = {}) {
+      box.style.setProperty('--n', state.items.length);
+      box.innerHTML = '';
+      state.items.forEach((it, i) => {
+        const b = el('button', 'item');
+        b.type = 'button';
+        if (state.fertig || i > state.end) b.classList.add('sorted');
+        if (!state.fertig && (i === state.pos || i === state.pos + 1)) b.classList.add('active');
+        if (opt.pop && opt.pop.includes(i)) b.classList.add('pop');
+        if (opt.shake === i) b.classList.add('shake');
+        if (it.bg) { b.style.background = it.bg; b.style.color = it.fg; }
+        b.innerHTML = it.html;
+        b.setAttribute('aria-label', it.name || ('Kästchen ' + (i + 1)));
+        b.addEventListener('click', () => antwort(i));
+        box.appendChild(b);
+      });
+      leiste();
+    }
+
+    neueAufgabe();
+    return () => { };
+  }
+
+  /* =================================================================
+     Hilfe-Inhalte (kurz, nur auf Abruf)
+     ================================================================= */
+  const HILFE = {
+    start: {
+      titel: 'So geht es los', icon: '🧩',
+      schritte: [['🧭', 'Wähle eine Werkstatt.'], ['✏️', 'Löse die Aufgabe: ziehen oder antippen.'], ['💡', 'Der Tipp-Knopf hilft dir weiter.'], ['⭐', 'Sammle Sterne!']],
+      idee: 'Ein <strong>Algorithmus</strong> ist eine Anleitung, die Schritt für Schritt abgearbeitet wird – wie ein Rezept. Programme bestehen aus solchen Anleitungen. Hier übst du erst mit Dingen aus dem Alltag.',
+      lehrer: [
+        '<strong>Lehrplanbezug:</strong> Fachlehrplan Mathematik Grundschule Sachsen-Anhalt, Bereich algorithmisches Denken: Abläufe erkennen, ordnen, beschreiben und ausführen. Bitte ordnen Sie die genauen Kompetenzerwartungen anhand des aktuellen Lehrplans selbst zu.',
+        '<strong>Einsatz:</strong> Einzelarbeit am Tablet, Partnerarbeit oder im Plenum an der digitalen Tafel (Tafelmodus: größere Darstellung).',
+        '<strong>Bedienung:</strong> Alle Aufgaben lassen sich ziehen <em>und</em> antippen. Alle Rückmeldungen können vorgelesen werden (🔊).',
+        '<strong>Rückmeldung:</strong> Immer gleich – ✓ grün = richtig, ↻ orange = noch einmal ansehen, 💡 = Tipp. Sterne: 3 ohne Umweg, 2 bis zwei Umwege/Tipps, 1 = geschafft.',
+        '<strong>Moodle:</strong> Die Datei ist in sich geschlossen (keine externen Quellen) und kann als Datei oder per iFrame eingebunden werden.',
+        '<strong>Datenschutz:</strong> Es werden keine Daten übertragen. Sterne werden nur lokal im Browser gespeichert.'
+      ]
+    },
+    wenn: {
+      titel: 'Wenn …, dann …', icon: '☔',
+      schritte: [['📂', 'Wähle oben ein Thema.'], ['◆', 'Ziehe einen <strong>blauen</strong> Baustein ins Feld „Wenn“.'], ['▶', 'Ziehe den passenden <strong>gelben</strong> Baustein ins Feld „dann“.'], ['👆', 'Tippen geht auch: Baustein antippen, dann Feld antippen.'], ['✅', 'Tippe auf „Prüfen“.']],
+      idee: 'In Programmen steht oft: <strong>WENN</strong> etwas zutrifft, <strong>DANN</strong> passiert etwas. Der Computer prüft die Bedingung und führt dann die Aktion aus.',
+      lehrer: [
+        'Impuls: „Was passiert, wenn die Bedingung <em>nicht</em> zutrifft?“ – Einstieg in „sonst“.',
+        'Kinder erfinden eigene Wenn-dann-Sätze und tauschen sie mit der Partnerin oder dem Partner.',
+        'Nach dem Lösen erscheint die Regel in Programmschreibweise (WENN … DANN …).',
+        'Ein Baustein, der in ein besetztes Feld gelegt wird, tauscht den Platz mit dem alten Baustein.'
+      ]
+    },
+    reihe: {
+      titel: 'Schritt für Schritt', icon: '🪥',
+      schritte: [['📂', 'Wähle oben ein Thema.'], ['⠿', 'Halte den Griff gedrückt und ziehe die Karte.'], ['▲', 'Oder tippe auf ▲ und ▼.'], ['🔊', 'Der Lautsprecher liest die Karte vor.'], ['✅', 'Tippe auf „Reihenfolge prüfen“.']],
+      idee: 'Ein Programm führt seine Befehle <strong>der Reihe nach</strong> aus. Ändert man die Reihenfolge, passiert etwas anderes – oder etwas, das keinen Sinn ergibt.',
+      lehrer: [
+        '„Leicht“ zeigt nur die wichtigsten Schritte, „Alle“ die vollständige Handlung.',
+        'Impuls: „Was passiert, wenn wir Schritt 3 und 4 tauschen?“',
+        'Nach dem Lösen erscheint zu jedem Schritt eine kurze Begründung.',
+        'Gut für Partnerarbeit: Ein Kind „programmiert“ die Reihenfolge, das andere führt sie aus.'
+      ]
+    },
+    sort: {
+      titel: 'Sortieren wie ein Computer', icon: '🔢',
+      schritte: [['📂', 'Wähle oben eine Aufgabe.'], ['🟨', 'Zwei Nachbarn leuchten <strong>gelb</strong>.'], ['👆', 'Tippe auf das Kästchen, das weiter <strong>links</strong> stehen muss.'], ['🔁', 'Die App tauscht oder lässt sie stehen und geht weiter.'], ['✓', 'Grün mit Haken = steht schon richtig.']],
+      idee: 'Dieses Verfahren heißt <strong>BubbleSort</strong>: Immer zwei Nachbarn vergleichen, wenn nötig tauschen – und das Runde für Runde, bis alles sortiert ist. So arbeiten auch Computer.',
+      lehrer: [
+        'Mit „Richtung umkehren“ wird absteigend sortiert; die Anzahl der Kästchen ist einstellbar.',
+        'Bewegungsspiel: Kinder sind die Kästchen und tauschen Plätze nach denselben Regeln.',
+        'Beobachtung: Nach Durchlauf 1 steht das größte Element ganz rechts.',
+        'Wenn in einem Durchlauf nichts mehr getauscht wird, ist die Liste fertig sortiert.'
+      ]
+    }
+  };
+
+  let hilfeOffen = null;
+  function hilfeZeigen(id) {
+    const h = HILFE[id] || HILFE.start;
+    schliesseHilfe();
+    const ov = el('div', 'overlay');
+    const dlg = el('div', 'dialog');
+    dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-modal', 'true'); dlg.setAttribute('aria-labelledby', 'hilfeTitel');
+    dlg.innerHTML =
+      '<div class="dialog-kopf"><span class="modul-icon" aria-hidden="true">' + h.icon + '</span><h2 id="hilfeTitel">Hilfe: ' + esc(h.titel) + '</h2></div>' +
+      '<h3>So geht’s</h3><ul class="hilfe-liste">' + h.schritte.map(s => '<li><span class="hi" aria-hidden="true">' + s[0] + '</span><span>' + s[1] + '</span></li>').join('') + '</ul>' +
+      '<h3>Was hat das mit Programmieren zu tun?</h3><div class="hilfe-idee">' + h.idee + '</div>' +
+      '<details><summary>👩‍🏫 Für Lehrkräfte</summary><ul>' + h.lehrer.map(t => '<li>' + t + '</li>').join('') + '</ul>' +
+      (id === 'start' ? '<p class="klein"><button type="button" class="btn btn-ghost" id="sterneReset" style="min-height:2.6rem;font-size:.9rem">Gesammelte Sterne zurücksetzen</button></p>' : '') + '</details>' +
+      '<div class="dialog-fuss"><button type="button" class="btn btn-primary" id="hilfeZu" style="--akzent:var(--brand);--akzent-dunkel:var(--brand-dark)">Verstanden</button></div>';
+    ov.append(dlg);
+    document.body.append(ov);
+    const vorher = document.activeElement;
+    hilfeOffen = { ov, vorher };
+    ov.addEventListener('click', e => { if (e.target === ov) schliesseHilfe(); });
+    $('#hilfeZu', dlg).addEventListener('click', schliesseHilfe);
+    const reset = $('#sterneReset', dlg);
+    if (reset) reset.addEventListener('click', () => { Speicher.zuruecksetzen(); reset.textContent = 'Zurückgesetzt ✓'; });
+    $('#hilfeZu', dlg).focus();
+    $('#hilfeBtn').setAttribute('aria-expanded', 'true');
+  }
+  function schliesseHilfe() {
+    if (!hilfeOffen) return;
+    hilfeOffen.ov.remove();
+    if (hilfeOffen.vorher && hilfeOffen.vorher.focus) hilfeOffen.vorher.focus();
+    hilfeOffen = null;
+    $('#hilfeBtn').setAttribute('aria-expanded', 'false');
+  }
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') schliesseHilfe();
+    if (e.key === 'Tab' && hilfeOffen) {
+      const f = [...hilfeOffen.ov.querySelectorAll('button, summary, [href]')].filter(x => !x.disabled);
+      if (!f.length) return;
+      const erst = f[0], letzt = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === erst) { e.preventDefault(); letzt.focus(); }
+      else if (!e.shiftKey && document.activeElement === letzt) { e.preventDefault(); erst.focus(); }
+    }
+  });
+
+  /* =================================================================
+     Werkstätten und Startseite
+     ================================================================= */
+  const MODULE = [
+    { id: 'wenn', hilfe: 'wenn', route: 'wenn-dann', klasse: 'm1', nr: 1, icon: '☔', pille: 'WENN → DANN',
+      titel: 'Wenn …, dann …', untertitel: 'Entscheidungen treffen',
+      beschr: 'Bei Regen nimmst du den Schirm mit. Programme entscheiden genauso: Wenn etwas zutrifft, dann passiert etwas.',
+      idee: 'Bedingung & Aktion', aufgabe: 'Ordne jeder Bedingung die passende Aktion zu.', mount: mountWennDann },
+    { id: 'reihe', hilfe: 'reihe', route: 'reihenfolge', klasse: 'm2', nr: 2, icon: '🪥', pille: '1 → 2 → 3',
+      titel: 'Schritt für Schritt', untertitel: 'Die richtige Reihenfolge finden',
+      beschr: 'Erst die Zahnpasta, dann putzen! Auch ein Programm arbeitet seine Befehle der Reihe nach ab – die Reihenfolge entscheidet.',
+      idee: 'Abfolge (Sequenz)', aufgabe: 'Bringe die Karten in die richtige Reihenfolge.', mount: mountReihenfolge },
+    { id: 'sort', hilfe: 'sort', route: 'sortieren', klasse: 'm3', nr: 3, icon: '🔢', pille: '5 ⇄ 3',
+      titel: 'Sortieren wie ein Computer', untertitel: 'Vergleichen, tauschen, wiederholen',
+      beschr: 'Du vergleichst zwei Nachbarn und tauschst, wenn nötig – Runde für Runde. So sortieren Computer ganze Listen.',
+      idee: 'Vergleichen & Wiederholen', aufgabe: 'Vergleiche zwei Nachbarn: Wer steht weiter links?', mount: mountSortieren }
+  ];
+
+  function mountStart(host) {
+    const wrap = el('section', 'start');
+    wrap.innerHTML = '<div class="start-kopf"><h1 tabindex="-1">Algorithmen-Werkstatt</h1><p>Vom Alltag zum Programm – wähle eine Werkstatt.</p></div><div class="kacheln"></div>' +
+      '<div class="start-unten"><button type="button" class="btn" id="startHilfe">❓ Hilfe &amp; Hinweise für Lehrkräfte</button></div>';
+    const raster = $('.kacheln', wrap);
+    MODULE.forEach(m => {
+      const a = el('a', 'kachel ' + m.klasse);
+      a.href = '#/' + m.route;
+      const n = Speicher.d.geloest[m.id] || 0;
+      a.innerHTML =
+        '<div class="kachel-bild"><span class="kachel-nr" aria-hidden="true">' + m.nr + '</span>' +
+        '<span class="kachel-emoji" aria-hidden="true">' + m.icon + '</span><span class="kachel-pfeil" aria-hidden="true">➜</span>' +
+        '<span class="kachel-pille" aria-hidden="true">' + esc(m.pille) + '</span></div>' +
+        '<div class="kachel-text"><h2>' + esc(m.titel) + '</h2><p class="untertitel">' + esc(m.untertitel) + '</p>' +
+        '<p class="beschr">' + esc(m.beschr) + '</p>' +
+        '<p class="idee">💻 Programmier-Idee: <strong>' + esc(m.idee) + '</strong></p></div>' +
+        '<div class="kachel-fuss"><span class="los">Los geht’s ▶</span><span class="stand">' + (n ? '<span class="s">★</span> ' + n + ' gelöst' : '') + '</span></div>';
+      raster.append(a);
+    });
+    host.append(wrap);
+    $('#startHilfe', wrap).addEventListener('click', () => hilfeZeigen('start'));
+    return () => { };
+  }
+
+  /* =================================================================
+     Router (Adresse mit #, funktioniert auch als Datei oder in Moodle)
+     ================================================================= */
+  const inhalt = $('#inhalt');
+  let aufraeumen = null, aktuelleHilfe = 'start';
+
+  function route() {
+    schliesseHilfe();
+    if (aufraeumen) { try { aufraeumen(); } catch (e) { } aufraeumen = null; }
+    inhalt.innerHTML = '';
+    const r = (location.hash || '').replace(/^#\/?/, '');
+    const m = MODULE.find(x => x.route === r);
+    if (m) {
+      aufraeumen = m.mount(inhalt, m);
+      aktuelleHilfe = m.hilfe;
+      $('#krumel').hidden = false; $('#krumelText').textContent = m.nr + ' · ' + m.titel;
+      document.title = m.titel + ' – Algorithmen-Werkstatt';
+    } else {
+      aufraeumen = mountStart(inhalt);
+      aktuelleHilfe = 'start';
+      $('#krumel').hidden = true;
+      document.title = 'Algorithmen-Werkstatt';
+    }
+    window.scrollTo(0, 0);
+    const h1 = $('h1', inhalt);
+    if (h1) h1.focus({ preventScroll: true });
+  }
+
+  /* =================================================================
+     Start
+     ================================================================= */
+  function init() {
+    Speicher.laden();
+    sternzaehlerAktualisieren();
+
+    function tafelAnwenden() {
+      document.documentElement.classList.toggle('tafel', !!Speicher.d.tafel);
+      $('#tafelBtn').setAttribute('aria-pressed', String(!!Speicher.d.tafel));
+    }
+    function tonAnwenden() {
+      $('#tonBtn').setAttribute('aria-pressed', String(!!Speicher.d.ton));
+      $('#tonBtn').firstElementChild.textContent = Speicher.d.ton ? '🔊' : '🔇';
+    }
+    tafelAnwenden(); tonAnwenden();
+    $('#tafelBtn').addEventListener('click', () => { Speicher.d.tafel = !Speicher.d.tafel; Speicher.sichern(); tafelAnwenden(); });
+    $('#tonBtn').addEventListener('click', () => { Speicher.d.ton = !Speicher.d.ton; Speicher.sichern(); tonAnwenden(); if (Speicher.d.ton) ton(TON.gut, 0.08); });
+    $('#hilfeBtn').addEventListener('click', () => hilfeZeigen(aktuelleHilfe));
+    $('#homeBtn').addEventListener('click', () => { if (location.hash && location.hash !== '#/' && location.hash !== '#') location.hash = '#/'; else route(); });
+
+    window.addEventListener('hashchange', route);
+    route();
+  }
+  init();
+})();
+</script>
+</body>
+</html>
